@@ -714,7 +714,7 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(40, 61, 77));
     g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, w - 72, 7), 3.0f);
     const float meterWidth = juce::jlimit(0.0f, w - 72.0f,
-        (float) juce::jmap(processor.getInputPeakDb(), -60.0f, 0.0f, 0.0, (double)(w - 72.0f)));
+        juce::jmap(processor.getInputPeakDb(), -60.0f, 0.0f, 0.0f, w - 72.0f));
     g.setColour(processor.getInputPeakDb() > -3.0f ? juce::Colour(255, 100, 86) : juce::Colour(0, 220, 190));
     g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, meterWidth, 7), 3.0f);
 
