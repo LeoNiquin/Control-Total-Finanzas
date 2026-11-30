@@ -403,8 +403,15 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
         advice = "NIQ SMART ENGINE: " + actions.joinIntoString(", ") + ". " + advice;
     }
 
-    applyAISettings(juce::var(settings.get()));
-    aiStatus.setText(advice, juce::dontSendNotification);
+    // Los controles DSP antiguos estan ocultos; las ordenes se aplican a parametros
+    // reales de los VST3 insertados, no a controles internos que no procesan el audio.
+    if (presetId > 0) {
+        pendingChainTweak = prompt;
+        aiStatus.setText("Cargando la cadena del estilo; aplicare tu ajuste cuando terminen de abrirse los VST3...", juce::dontSendNotification);
+    } else {
+        const auto tweakResult = processor.applyExternalChainTweak(prompt);
+        aiStatus.setText(tweakResult, juce::dontSendNotification);
+    }
     aiSend.setEnabled(true);
 }
 
@@ -556,7 +563,13 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
         juce::MessageManager::callAsync([safeThis, result, roleReport]() {
             if (safeThis != nullptr) {
                 safeThis->syncRackPluginIndices();
-                safeThis->aiStatus.setText(result, juce::dontSendNotification);
+                juce::String finalStatus = result;
+                if (safeThis->pendingChainTweak.isNotEmpty()) {
+                    const auto tweakResult = safeThis->processor.applyExternalChainTweak(safeThis->pendingChainTweak);
+                    finalStatus += " | " + tweakResult;
+                    safeThis->pendingChainTweak.clear();
+                }
+                safeThis->aiStatus.setText(finalStatus, juce::dontSendNotification);
                 safeThis->pluginInventory.setText("CADENA DEL PRESET\n" +
                     (roleReport.isEmpty() ? juce::String("Sin efectos VST3 compatibles; no se aplico una cadena externa.")
                                           : roleReport.joinIntoString("\n")) +
