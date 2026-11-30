@@ -4,7 +4,9 @@
 NIQSTARCHAINAIProcessor::NIQSTARCHAINAIProcessor()
 : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
                                   .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-  parameters(*this, nullptr, "PARAMETERS", createParameters()) {}
+  parameters(*this, nullptr, "PARAMETERS", createParameters()) {
+    externalFormatManager.addDefaultFormats();
+}
 
 juce::AudioProcessorValueTreeState::ParameterLayout NIQSTARCHAINAIProcessor::createParameters() {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
@@ -23,6 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout NIQSTARCHAINAIProcessor::cre
 
 void NIQSTARCHAINAIProcessor::prepareToPlay(double sr, int block) {
     currentSampleRate = sr;
+    currentBlockSize = block;
     juce::dsp::ProcessSpec spec { sr, (juce::uint32) block, (juce::uint32) getTotalNumOutputChannels() };
     chain.prepare(spec);
     chain.get<0>().setRampDurationSeconds(.02);
@@ -118,7 +121,49 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     // Independent output level and final peak protection after all effects.
     juce::dsp::AudioBlock<float> finalBlock(buffer);
     outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
+    // External VST3 effects run after the built-in vocal processing.
+    // A try-lock keeps the audio thread real-time safe while a new chain is being loaded.
+    {
+        const juce::ScopedTryLock pluginGuard(externalPluginLock);
+        if (pluginGuard.isLocked()) {
+            for (auto& plugin : externalPlugins) {
+                if (plugin != nullptr)
+                    plugin->processBlock(buffer, getPlayHead() ? juce::MidiBuffer{} : juce::MidiBuffer{});
+            }
+        }
+    }
+
     outputLimiter.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
+}
+
+
+juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
+    const juce::Array<juce::PluginDescription>& descriptions) {
+    std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
+    juce::StringArray loadedNames;
+    for (const auto& description : descriptions) {
+        juce::String error;
+        auto instance = externalFormatManager.createPluginInstance(
+            description, currentSampleRate, currentBlockSize, error);
+        if (instance == nullptr) {
+            loadedNames.add("ERROR " + description.name + ": " + error);
+            continue;
+        }
+        instance->setPlayConfigDetails(2, 2, currentSampleRate, currentBlockSize);
+        instance->prepareToPlay(currentSampleRate, currentBlockSize);
+        loadedNames.add(description.name);
+        newChain.push_back(std::move(instance));
+    }
+
+    {
+        const juce::ScopedLock lock(externalPluginLock);
+        externalPlugins.swap(newChain);
+    }
+
+    if (loadedNames.isEmpty())
+        return "No se pudo cargar ningun VST3 compatible.";
+    return "CADENA VST3 CARGADA (" + juce::String((int) newChain.size()) +
+           " anterior(es) liberado(s)): " + loadedNames.joinIntoString(" -> ");
 }
 
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
