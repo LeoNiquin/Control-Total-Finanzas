@@ -520,6 +520,10 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
             selected.add(chosen);
             usedIds.add(chosen.fileOrIdentifier + "|" + chosen.name);
             roleReport.add(role.label + ": " + chosen.name);
+        } else {
+            // No ocultar silenciosamente que falta un efecto: el usuario debe saber
+            // por que no escucha afinacion, EQ, compresion o espacio de ese preset.
+            roleReport.add("FALTA " + role.label + " - no se encontro un VST3 compatible");
         }
     }
 
@@ -529,8 +533,8 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
     // efectos compatibles. Asi nunca queda sonando por accidente la cadena del preset previo.
     scanButton.setEnabled(false);
     const auto plannedChain = selected.isEmpty()
-        ? juce::String("No se encontraron efectos compatibles; se limpiara la cadena externa.")
-        : "Armando cadena externa: " + roleReport.joinIntoString("  |  ");
+        ? juce::String("No se encontraron VST3 compatibles. Se aplicara solo el DSP interno; revisa los efectos faltantes.")
+        : "Cargando " + juce::String(selected.size()) + " efectos VST3 para este estilo: " + roleReport.joinIntoString("  |  ");
     aiStatus.setText(plannedChain, juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
