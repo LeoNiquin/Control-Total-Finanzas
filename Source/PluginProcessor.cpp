@@ -289,7 +289,16 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     return message;
 }
 
-juce::String NIQSTARCHAINAIProcessor::getExternalPluginStateBase64(int slot) {\n    const juce::ScopedLock lock(externalPluginLock);\n    if (slot < 0 || (size_t) slot >= externalPlugins.size() || externalPlugins[(size_t) slot] == nullptr)\n        return {};\n    juce::MemoryBlock state;\n    externalPlugins[(size_t) slot]->getStateInformation(state);\n    return state.toBase64Encoding();\n}\n\nbool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
+juce::String NIQSTARCHAINAIProcessor::getExternalPluginStateBase64(int slot) {
+    const juce::ScopedLock lock(externalPluginLock);
+    if (slot < 0 || (size_t) slot >= externalPlugins.size() || externalPlugins[(size_t) slot] == nullptr)
+        return {};
+    juce::MemoryBlock state;
+    externalPlugins[(size_t) slot]->getStateInformation(state);
+    return state.toBase64Encoding();
+}
+
+bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
     if (!juce::MessageManager::getInstance()->isThisTheMessageThread() || slot < 0 || slot >= 10)
         return false;
     const juce::ScopedLock lock(externalPluginLock);
