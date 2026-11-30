@@ -217,7 +217,8 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                 safeThis->knownPlugins.clear();
                 for (const auto& description : descriptions)
                     safeThis->knownPlugins.addType(description);
-                safeThis->populateRack({});
+                juce::Array<juce::PluginDescription> emptyRack;
+                safeThis->populateRack(emptyRack);
                 safeThis->pluginInventory.setText(report, juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
                 safeThis->aiStatus.setText("Plugins detectados. Preparando la cadena del preset seleccionado...", juce::dontSendNotification);
