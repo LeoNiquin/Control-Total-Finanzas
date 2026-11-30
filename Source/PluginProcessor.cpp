@@ -391,6 +391,7 @@ juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
 void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = parameters.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    xml->setAttribute("currentPresetId", currentPresetId.load());
     auto* savedChain = xml->createNewChildElement("NIQ_EXTERNAL_CHAIN");
     {
         const juce::ScopedLock lock(externalPluginLock);
@@ -414,6 +415,7 @@ void NIQSTARCHAINAIProcessor::setStateInformation(const void* data, int size) {
     if (xml == nullptr || !xml->hasTagName(parameters.state.getType()))
         return;
 
+    currentPresetId.store(juce::jlimit(1, 15, xml->getIntAttribute("currentPresetId", 1)));
     auto parameterState = juce::ValueTree::fromXml(*xml);
     parameterState.removeChild(parameterState.getChildWithName("NIQ_EXTERNAL_CHAIN"), nullptr);
     parameters.replaceState(parameterState);
