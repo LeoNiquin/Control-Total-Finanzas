@@ -177,6 +177,15 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
         bypass.setToggleState(true, juce::dontSendNotification);
         bypass.onClick = [this] { if (!updatingRack) rebuildRack(); };
         addAndMakeVisible(bypass);
+        auto& open = rackOpen[(size_t) slot];
+        open.setButtonText("ABRIR");
+        open.setColour(juce::TextButton::buttonColourId, juce::Colour(0, 110, 105));
+        open.onClick = [this, slot] {
+            const int pluginIndex = rackPluginIndices[(size_t) slot];
+            if (pluginIndex < 0 || !processor.openExternalPluginEditor(pluginIndex))
+                aiStatus.setText("No se pudo abrir el editor: verifica que el espacio tenga un VST3 cargado y que el plugin tenga interfaz.", juce::dontSendNotification);
+        };
+        addAndMakeVisible(open);
         auto& up = rackUp[(size_t) slot];
         up.setButtonText("↑");
         up.onClick = [this, slot] { moveRackSlot(slot, slot - 1); };
@@ -555,6 +564,11 @@ void NIQSTARCHAINAIEditor::populateRack(const juce::Array<juce::PluginDescriptio
             }
         }
     }
+    rackPluginIndices.fill(-1);
+    int processorIndex = 0;
+    for (int slot = 0; slot < rackSlots; ++slot)
+        if (rackSelectors[(size_t) slot].getSelectedId() > 1)
+            rackPluginIndices[(size_t) slot] = processorIndex++;
     updatingRack = false;
 }
 
@@ -562,9 +576,11 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
     juce::Array<juce::PluginDescription> selected;
     juce::Array<bool> enabled;
     const auto available = knownPlugins.getTypes();
+    rackPluginIndices.fill(-1);
     for (int slot = 0; slot < rackSlots; ++slot) {
         const int itemId = rackSelectors[(size_t) slot].getSelectedId();
         if (itemId <= 1 || itemId - 2 >= available.size()) continue;
+        rackPluginIndices[(size_t) slot] = selected.size();
         selected.add(available.getReference(itemId - 2));
         enabled.add(rackBypass[(size_t) slot].getToggleState());
     }
@@ -709,10 +725,11 @@ void NIQSTARCHAINAIEditor::resized() {
     const int rackRowH = 19;
     for (int slot = 0; slot < rackSlots; ++slot) {
         const int y = rackY + slot * rackRowH;
-        rackSelectors[(size_t) slot].setBounds(30, y, getWidth() - 250, 17);
-        rackBypass[(size_t) slot].setBounds(getWidth() - 215, y, 88, 17);
-        rackUp[(size_t) slot].setBounds(getWidth() - 122, y, 42, 17);
-        rackDown[(size_t) slot].setBounds(getWidth() - 76, y, 42, 17);
+        rackSelectors[(size_t) slot].setBounds(30, y, getWidth() - 390, 17);
+        rackBypass[(size_t) slot].setBounds(getWidth() - 350, y, 78, 17);
+        rackOpen[(size_t) slot].setBounds(getWidth() - 265, y, 68, 17);
+        rackUp[(size_t) slot].setBounds(getWidth() - 190, y, 38, 17);
+        rackDown[(size_t) slot].setBounds(getWidth() - 146, y, 38, 17);
     }
     autoMixButton.setBounds(30, getHeight() - 91, 112, 28);
     aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
