@@ -661,9 +661,9 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
 
     juce::Array<juce::PluginDescription> selected;
     juce::Array<bool> enabled;
-    juce::Array<juce::String> identifiers;
     juce::Array<int> oldIndices;
     const auto available = knownPlugins.getTypes();
+    const auto oldDescriptions = processor.getExternalPluginDescriptions();
 
     // Capturar solo datos ligeros de la interfaz. Leer estados VST3 puede ser
     // costoso y se hace en el worker, nunca en el hilo de la ventana.
@@ -675,7 +675,6 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
 
         const auto& description = available.getReference(itemId - 2);
         selected.add(description);
-        identifiers.add(description.fileOrIdentifier);
         oldIndices.add(oldIndex);
         enabled.add(rackBypass[(size_t) slot].getToggleState());
     }
@@ -690,12 +689,14 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
 
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
-    juce::Thread::launch([safeThis, processorPtr, selected, enabled, identifiers, oldIndices, presetId]() {
+    juce::Thread::launch([safeThis, processorPtr, selected, enabled, oldDescriptions, oldIndices, presetId]() {
         juce::Array<juce::String> states;
         for (int i = 0; i < selected.size(); ++i) {
             juce::String state;
-            for (int old = 0; old < identifiers.size(); ++old) {
-                if (oldIndices[old] >= 0 && identifiers[old] == selected.getReference(i).fileOrIdentifier) {
+            for (int old = 0; old < oldIndices.size(); ++old) {
+                const int oldIndex = oldIndices[old];
+                if (oldIndex >= 0 && oldIndex < oldDescriptions.size() &&
+                    oldDescriptions.getReference(oldIndex).fileOrIdentifier == selected.getReference(i).fileOrIdentifier) {
                     state = processorPtr->getExternalPluginStateBase64(oldIndices[old]);
                     break;
                 }
