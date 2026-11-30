@@ -2,11 +2,12 @@
 #include <array>
 #include "PluginProcessor.h"
 
-class NIQSTARCHAINAIEditor : public juce::AudioProcessorEditor {
+class NIQSTARCHAINAIEditor : public juce::AudioProcessorEditor, private juce::Timer {
 public:
     explicit NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor&);
     void paint(juce::Graphics&) override;
     void resized() override;
+    void timerCallback() override;
 
 private:
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -26,13 +27,14 @@ private:
     std::array<juce::ToggleButton, rackSlots> rackBypass;
     std::array<juce::TextButton, rackSlots> rackUp, rackDown;
     NIQSTARCHAINAIProcessor& processor;
-    juce::Label title, subtitle, brand, aiStatus, presetLabel;
+    juce::Label title, subtitle, brand, aiStatus, presetLabel, inputMeter;
     juce::ComboBox presetBox;
     juce::TextEditor aiPrompt;
     juce::TextButton aiSend { "APLICAR IA" };
     juce::TextButton autoMixButton { "MEZCLA MI VOZ" };
     void runAutoMix();
     juce::TextButton scanButton { "ESCANEAR VST3" };
+    juce::TextButton inventoryButton { "VER PLUGINS" };
     juce::TextEditor pluginInventory;
     juce::KnownPluginList knownPlugins;
     juce::Slider input, hpf, loweq, presence, threshold, ratio, saturation, reverb, delay, output;
