@@ -2,41 +2,133 @@
 #include "PluginEditor.h"
 
 NIQSTARCHAINAIProcessor::NIQSTARCHAINAIProcessor()
-: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
+                                  .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
   parameters(*this, nullptr, "PARAMETERS", createParameters()) {}
 
 juce::AudioProcessorValueTreeState::ParameterLayout NIQSTARCHAINAIProcessor::createParameters() {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
     p.push_back(std::make_unique<juce::AudioParameterFloat>("input", "Input", juce::NormalisableRange<float>(-24.f, 24.f, .1f), 0.f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>("hpf", "HPF", juce::NormalisableRange<float>(40.f, 180.f, 1.f), 80.f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>("loweq", "Low EQ", juce::NormalisableRange<float>(-12.f, 12.f, .1f), 0.f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>("presence", "Presence", juce::NormalisableRange<float>(-12.f, 12.f, .1f), 0.f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", juce::NormalisableRange<float>(-60.f, 0.f, .1f), -18.f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", juce::NormalisableRange<float>(1.f, 12.f, .1f), 3.f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>("saturation", "Saturation", juce::NormalisableRange<float>(0.f, 1.f, .01f), 0.f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>("reverb", "Reverb", juce::NormalisableRange<float>(0.f, 1.f, .01f), .12f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>("delay", "Delay", juce::NormalisableRange<float>(0.f, 1.f, .01f), 0.f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>("output", "Output", juce::NormalisableRange<float>(-24.f, 12.f, .1f), 0.f));
     return { p.begin(), p.end() };
 }
+
 void NIQSTARCHAINAIProcessor::prepareToPlay(double sr, int block) {
-    juce::dsp::ProcessSpec spec{ sr, (juce::uint32)block, (juce::uint32)getTotalNumOutputChannels() };
+    currentSampleRate = sr;
+    juce::dsp::ProcessSpec spec { sr, (juce::uint32) block, (juce::uint32) getTotalNumOutputChannels() };
     chain.prepare(spec);
     chain.get<0>().setRampDurationSeconds(.02);
-    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, 80.0);
-    chain.get<2>().setAttack(10.f); chain.get<2>().setRelease(100.f);
+    chain.get<1>().coefficients = Filter::Coefficients::makeHighPass(sr, 80.0);
+    chain.get<2>().coefficients = Filter::Coefficients::makeLowShelf(sr, 250.0, 0.707, 1.0);
+    chain.get<3>().coefficients = Filter::Coefficients::makePeakFilter(sr, 3500.0, 0.8, 1.0);
+    chain.get<4>().setAttack(12.f);
+    chain.get<4>().setRelease(100.f);
+    chain.get<5>().setParameters(juce::dsp::Reverb::Parameters{});
+    chain.get<6>().setThreshold(-1.0f);
+    chain.get<6>().setRelease(80.0f);
+
+    const int channels = juce::jmax(1, getTotalNumOutputChannels());
+    delayBuffer.setSize(channels, juce::jmax(2, (int) std::ceil(sr * 1.5)), false, true, true);
+    delayBuffer.clear();
+    delayWritePosition = 0;
 }
-void NIQSTARCHAINAIProcessor::releaseResources() {}
+
+void NIQSTARCHAINAIProcessor::releaseResources() {
+    delayBuffer.setSize(0, 0);
+}
+
 void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
-    auto in = parameters.getRawParameterValue("input")->load();
-    auto th = parameters.getRawParameterValue("threshold")->load();
-    auto ratio = parameters.getRawParameterValue("ratio")->load();
-    auto wet = parameters.getRawParameterValue("reverb")->load();
-    auto out = parameters.getRawParameterValue("output")->load();
-    chain.get<0>().setGainDecibels(in + out);
-    chain.get<2>().setThreshold(th); chain.get<2>().setRatio(ratio);
-    juce::dsp::Reverb::Parameters rp; rp.roomSize=.45f; rp.damping=.55f; rp.wetLevel=wet*.35f; rp.dryLevel=1.f-wet*.2f; rp.width=1.f;
-    chain.get<3>().setParameters(rp);
-    juce::dsp::AudioBlock<float> audioBlock(buffer);
-    chain.process(juce::dsp::ProcessContextReplacing<float>(audioBlock));
+    for (int ch = getTotalNumInputChannels(); ch < getTotalNumOutputChannels(); ++ch)
+        buffer.clear(ch, 0, buffer.getNumSamples());
+
+    const auto input = parameters.getRawParameterValue("input")->load();
+    const auto hpf = parameters.getRawParameterValue("hpf")->load();
+    const auto low = parameters.getRawParameterValue("loweq")->load();
+    const auto presence = parameters.getRawParameterValue("presence")->load();
+    const auto threshold = parameters.getRawParameterValue("threshold")->load();
+    const auto ratio = parameters.getRawParameterValue("ratio")->load();
+    const auto saturation = parameters.getRawParameterValue("saturation")->load();
+    const auto wet = parameters.getRawParameterValue("reverb")->load();
+    const auto delayWet = parameters.getRawParameterValue("delay")->load();
+    const auto output = parameters.getRawParameterValue("output")->load();
+
+    chain.get<0>().setGainDecibels(input);
+    chain.get<1>().coefficients = Filter::Coefficients::makeHighPass(currentSampleRate, (double) hpf);
+    chain.get<2>().coefficients = Filter::Coefficients::makeLowShelf(currentSampleRate, 250.0, 0.707,
+                                             juce::Decibels::decibelsToGain(low));
+    chain.get<3>().coefficients = Filter::Coefficients::makePeakFilter(currentSampleRate, 3500.0, 0.8,
+                                             juce::Decibels::decibelsToGain(presence));
+    chain.get<4>().setThreshold(threshold);
+    chain.get<4>().setRatio(ratio);
+    juce::dsp::Reverb::Parameters rp;
+    rp.roomSize = .48f;
+    rp.damping = .55f;
+    rp.wetLevel = wet * .35f;
+    rp.dryLevel = 1.0f - wet * .25f;
+    rp.width = 1.0f;
+    chain.get<5>().setParameters(rp);
+    chain.get<6>().setThreshold(-1.0f);
+    chain.get<0>().setGainDecibels(input + output);
+
+    juce::dsp::AudioBlock<float> block(buffer);
+    chain.process(juce::dsp::ProcessContextReplacing<float>(block));
+
+    // Gentle post-chain saturation with a dry/wet blend.
+    if (saturation > 0.001f) {
+        const float drive = 1.0f + saturation * 4.0f;
+        const float norm = std::tanh(drive);
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch) {
+            auto* data = buffer.getWritePointer(ch);
+            for (int i = 0; i < buffer.getNumSamples(); ++i) {
+                const float shaped = std::tanh(data[i] * drive) / norm;
+                data[i] = data[i] * (1.0f - saturation * .5f) + shaped * saturation * .5f;
+            }
+        }
+    }
+
+    // Tempo-independent stereo echo; the control blends the delayed signal.
+    if (delayBuffer.getNumSamples() > 1 && delayWet > 0.001f) {
+        const int delaySamples = juce::jlimit(1, delayBuffer.getNumSamples() - 1,
+                                               (int) (currentSampleRate * 0.28));
+        for (int i = 0; i < buffer.getNumSamples(); ++i) {
+            const int readPosition = (delayWritePosition - delaySamples + delayBuffer.getNumSamples())
+                                     % delayBuffer.getNumSamples();
+            for (int ch = 0; ch < juce::jmin(buffer.getNumChannels(), delayBuffer.getNumChannels()); ++ch) {
+                const float dry = buffer.getSample(ch, i);
+                const float delayed = delayBuffer.getSample(ch, readPosition);
+                delayBuffer.setSample(ch, delayWritePosition, dry + delayed * .28f);
+                buffer.setSample(ch, i, dry * (1.0f - delayWet * .45f) + delayed * delayWet * .45f);
+            }
+            delayWritePosition = (delayWritePosition + 1) % delayBuffer.getNumSamples();
+        }
+    }
 }
-juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() { return new NIQSTARCHAINAIEditor(*this); }
-void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) { auto state=parameters.copyState(); std::unique_ptr<juce::XmlElement> xml(state.createXml()); copyXmlToBinary(*xml,dest); }
-void NIQSTARCHAINAIProcessor::setStateInformation(const void* data,int size) { std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data,size)); if(xml && xml->hasTagName(parameters.state.getType())) parameters.replaceState(juce::ValueTree::fromXml(*xml)); }
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new NIQSTARCHAINAIProcessor(); }
+
+juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
+    return new NIQSTARCHAINAIEditor(*this);
+}
+
+void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) {
+    auto state = parameters.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    copyXmlToBinary(*xml, dest);
+}
+
+void NIQSTARCHAINAIProcessor::setStateInformation(const void* data, int size) {
+    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
+    if (xml && xml->hasTagName(parameters.state.getType()))
+        parameters.replaceState(juce::ValueTree::fromXml(*xml));
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
+    return new NIQSTARCHAINAIProcessor();
+}
