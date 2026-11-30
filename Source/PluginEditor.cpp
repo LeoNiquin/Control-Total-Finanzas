@@ -168,6 +168,18 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                 continue;
 
             juce::FileSearchPath locations = format->getDefaultLocationsToSearch();
+            // Agregar ubicaciones VST3 habituales de Windows ademas de las rutas JUCE.
+            const juce::String extraPaths[] = {
+                "C:\\Program Files\\Common Files\\VST3",
+                "C:\\Program Files (x86)\\Common Files\\VST3",
+                juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                    .getChildFile("Programs").getChildFile("Common").getChildFile("VST3").getFullPathName()
+            };
+            for (const auto& path : extraPaths) {
+                const juce::File folder(path);
+                if (folder.isDirectory() && !locations.getPaths().contains(folder.getFullPathName()))
+                    locations.add(folder.getFullPathName());
+            }
             juce::PluginDirectoryScanner scanner(discovered, *format, locations, true,
                 juce::File::getSpecialLocation(juce::File::tempDirectory)
                     .getChildFile("NIQ_STAR_CHAIN_AI_ScanDeadMansPedal"));
@@ -198,7 +210,11 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                 if (activePreset > 1 && !descriptions.isEmpty()) {
                     safeThis->loadPresetPlugins(activePreset);
                 } else if (activePreset > 1) {
-                    safeThis->aiStatus.setText("No se encontraron plugins VST3. El preset interno sigue funcionando; instala o revisa tus efectos VST3.", juce::dontSendNotification);
+                    auto* processorPtr = &safeThis->processor;
+                    juce::Thread::launch([processorPtr, activePreset]() {
+                        processorPtr->loadExternalPluginChain({}, activePreset);
+                    });
+                    safeThis->aiStatus.setText("No se encontraron plugins VST3. Se limpio cualquier cadena anterior; sigue activo el procesamiento interno.", juce::dontSendNotification);
                 }
             }
         });
