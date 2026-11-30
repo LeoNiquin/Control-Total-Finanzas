@@ -142,23 +142,39 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     const juce::Array<juce::PluginDescription>& descriptions, int presetId) {
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
     juce::StringArray loadedNames;
+    juce::StringArray errors;
+
     for (const auto& description : descriptions) {
         juce::String error;
         auto instance = externalFormatManager.createPluginInstance(
             description, currentSampleRate, currentBlockSize, error);
         if (instance == nullptr) {
-            loadedNames.add("ERROR " + description.name + ": " + error);
+            errors.add(description.name + ": " + (error.isEmpty() ? "no se pudo crear la instancia" : error));
             continue;
         }
-        instance->setPlayConfigDetails(2, 2, currentSampleRate, currentBlockSize);
 
-        // Ajuste inicial automatico de parametros conocidos segun el nombre del control.
-        // Los valores son normalizados (0..1), por lo que funcionan con distintas marcas.
+        // El rack procesa audio estereo. Solicita una configuracion estereo real
+        // antes de preparar cada VST3; asi evitamos pasarle buffers incompatibles.
+        auto layout = instance->getBusesLayout();
+        if (layout.inputBuses.isEmpty() || layout.outputBuses.isEmpty()) {
+            errors.add(description.name + ": no es un efecto de audio estandar");
+            continue;
+        }
+        layout.inputBuses.getReference(0) = juce::AudioChannelSet::stereo();
+        layout.outputBuses.getReference(0) = juce::AudioChannelSet::stereo();
+        if (!instance->setBusesLayout(layout) ||
+            instance->getTotalNumInputChannels() != 2 ||
+            instance->getTotalNumOutputChannels() != 2) {
+            errors.add(description.name + ": no admite entrada/salida estereo");
+            continue;
+        }
+
         const auto pluginName = (description.name + " " + description.category).toLowerCase();
-        const bool isCompressor = pluginName.contains("compress") || pluginName.contains("comp") ||
-                                  pluginName.contains("r-vox") || pluginName.contains("cla-76");
+        const bool isCompressor = pluginName.contains("compress") || pluginName.contains("r-vox") ||
+                                  pluginName.contains("cla-76") || pluginName.contains("pro-c") ||
+                                  pluginName.contains("1176") || pluginName.contains("la-2a");
         const bool isEq = pluginName.contains("equal") || pluginName.contains("pro-q") ||
-                          pluginName.contains("filter");
+                          pluginName.contains("renaissance eq");
         const bool isDeEsser = pluginName.contains("de-ess") || pluginName.contains("deess") ||
                                pluginName.contains("sibil");
         const bool isReverb = pluginName.contains("reverb") || pluginName.contains("verb");
@@ -167,21 +183,21 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                             pluginName.contains("melodyne");
         const bool isSaturation = pluginName.contains("satur") || pluginName.contains("exciter") ||
                                   pluginName.contains("tape");
+
+        // Ajustes iniciales conservadores por nombres de controles habituales.
+        // Se conserva el estado de bypass/power del propio plugin: no se fuerza a ciegas.
         for (int parameterIndex = 0; parameterIndex < instance->getParameters().size(); ++parameterIndex) {
             auto* parameter = instance->getParameters()[parameterIndex];
-            if (parameter == nullptr || parameter->isAutomatable() == false)
+            if (parameter == nullptr || !parameter->isAutomatable())
                 continue;
             const auto parameterName = parameter->getName(64).toLowerCase();
             float value = parameter->getValue();
             bool shouldSet = false;
 
-            if (parameterName.contains("bypass") || parameterName.contains("mute") ||
-                parameterName.contains("power")) {
-                value = 0.0f; shouldSet = true;
-            } else if (parameterName.contains("mix") || parameterName.contains("wet")) {
-                value = isReverb ? 0.22f : (isDelay ? 0.16f : 0.12f); shouldSet = true;
-            } else if (parameterName.contains("dry")) {
-                value = 0.85f; shouldSet = true;
+            if (parameterName.contains("mix") || parameterName == "wet" || parameterName.contains("wet level")) {
+                value = isReverb ? 0.20f : (isDelay ? 0.14f : 0.12f); shouldSet = true;
+            } else if (parameterName.contains("dry") && (isReverb || isDelay)) {
+                value = 0.90f; shouldSet = true;
             } else if (parameterName.contains("threshold") && isCompressor) {
                 value = 0.58f; shouldSet = true;
             } else if (parameterName.contains("ratio") && isCompressor) {
@@ -192,11 +208,6 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 value = 0.42f; shouldSet = true;
             } else if ((parameterName.contains("reduction") || parameterName.contains("amount")) && isDeEsser) {
                 value = 0.28f; shouldSet = true;
-            } else if ((parameterName.contains("frequency") || parameterName.contains("freq")) && isEq) {
-                value = parameterName.contains("high") ? 0.72f : 0.42f; shouldSet = true;
-            } else if ((parameterName.contains("gain") || parameterName.contains("level")) &&
-                       (isCompressor || isSaturation)) {
-                value = isCompressor ? 0.54f : 0.18f; shouldSet = true;
             } else if ((parameterName.contains("speed") || parameterName.contains("retune")) && isTune) {
                 value = (presetId == 3 || presetId == 4 || presetId == 7) ? 0.22f : 0.48f;
                 shouldSet = true;
@@ -206,6 +217,8 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 value = 0.24f; shouldSet = true;
             } else if (parameterName.contains("size") && isReverb) {
                 value = 0.38f; shouldSet = true;
+            } else if ((parameterName.contains("drive") || parameterName.contains("amount")) && isSaturation) {
+                value = 0.18f; shouldSet = true;
             }
 
             if (shouldSet)
@@ -223,10 +236,17 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
         externalPlugins.swap(newChain);
     }
 
-    if (loadedCount == 0)
-        return "No se pudo cargar ningun VST3 compatible.";
-    return "CADENA VST3 CARGADA (" + juce::String(loadedCount) +
-           " plugin(s)): " + loadedNames.joinIntoString(" -> ");
+    if (loadedCount == 0) {
+        const auto detail = errors.isEmpty() ? juce::String("No hay VST3 compatibles en esta cadena.")
+                                             : errors.joinIntoString(" | ");
+        return "No se cargo ningun VST3. " + detail;
+    }
+
+    auto message = "CADENA EXTERNA ACTIVA (" + juce::String(loadedCount) +
+                   "): " + loadedNames.joinIntoString(" -> ");
+    if (!errors.isEmpty())
+        message += " | Omitidos: " + errors.joinIntoString("; ");
+    return message;
 }
 
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
