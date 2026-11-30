@@ -204,7 +204,7 @@ void NIQSTARCHAINAIEditor::askOnlineAI() {
         auto options = juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
                            .withConnectionTimeoutMs(20000)
                            .withHttpRequestCmd("POST")
-                           .withExtraHeaders("Content-Type: application/json\\r\\nAuthorization: Bearer " + key);
+                           .withExtraHeaders("Content-Type: application/json\r\nAuthorization: Bearer " + key);
         auto stream = url.withPOSTData(body).createInputStream(options);
         if (stream == nullptr) {
             error = "No se pudo conectar. Revisa Internet y tu API key.";
