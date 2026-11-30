@@ -34,6 +34,7 @@ public:
     juce::Array<juce::PluginDescription> getExternalPluginDescriptions();
     bool getExternalPluginEnabled(int slot);
     bool openExternalPluginEditor(int slot);
+    juce::String applyExternalChainTweak(const juce::String& request);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
 private:
