@@ -68,7 +68,6 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     for (int ch = getTotalNumInputChannels(); ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear(ch, 0, buffer.getNumSamples());
 
-    // Medicion real de la señal entrante para el asistente de mezcla.
     double inputSquares = 0.0;
     float inputPeak = 0.0f;
     const int measuredSamples = juce::jmax(1, buffer.getNumSamples() * juce::jmax(1, getTotalNumInputChannels()));
@@ -76,52 +75,23 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         const auto* samples = buffer.getReadPointer(ch);
         for (int i = 0; i < buffer.getNumSamples(); ++i) {
             const float value = samples[i];
-            inputSquares += (double) value * (double) value;
+            inputSquares += (double)value * (double)value;
             inputPeak = juce::jmax(inputPeak, std::abs(value));
         }
     }
-    const float measuredRms = (float) std::sqrt(inputSquares / (double) measuredSamples);
-    const float rmsDb = juce::Decibels::gainToDecibels(measuredRms, -60.0f);
-    const float peakDb = juce::Decibels::gainToDecibels(inputPeak, -60.0f);
-    inputRmsDb.store(juce::jlimit(-60.0f, 0.0f, rmsDb), std::memory_order_relaxed);
-    inputPeakDb.store(juce::jlimit(-60.0f, 0.0f, peakDb), std::memory_order_relaxed);
+    const float measuredRms = (float)std::sqrt(inputSquares / (double)measuredSamples);
+    inputRmsDb.store(juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(measuredRms, -60.0f)),
+                     std::memory_order_relaxed);
+    inputPeakDb.store(juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(inputPeak, -60.0f)),
+                      std::memory_order_relaxed);
 
-    const auto input = parameters.getRawParameterValue("input")->load();
-    const auto hpf = parameters.getRawParameterValue("hpf")->load();
-    const auto low = parameters.getRawParameterValue("loweq")->load();
-    const auto presence = parameters.getRawParameterValue("presence")->load();
-    const auto threshold = parameters.getRawParameterValue("threshold")->load();
-    const auto ratio = parameters.getRawParameterValue("ratio")->load();
-    const auto saturation = parameters.getRawParameterValue("saturation")->load();
-    const auto wet = parameters.getRawParameterValue("reverb")->load();
-    const auto delayWet = parameters.getRawParameterValue("delay")->load();
-    const auto output = parameters.getRawParameterValue("output")->load();
-
-    // El control INPUT debe alimentar los VST3 del rack; antes se aplicaba
-    // despues del rack, por lo que los plugins externos recibian un nivel sin ajustar.
-    chain.get<0>().setGainDecibels(input);
-    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, (double) hpf);
-    chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(currentSampleRate, 250.0, 0.707,
-                                             juce::Decibels::decibelsToGain(low));
-    chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(currentSampleRate, 3500.0, 0.8,
-                                             juce::Decibels::decibelsToGain(presence));
-    chain.get<4>().setThreshold(threshold);
-    chain.get<4>().setRatio(ratio);
-    juce::dsp::Reverb::Parameters rp;
-    rp.roomSize = .48f;
-    rp.damping = .55f;
-    rp.wetLevel = wet * .35f;
-    rp.dryLevel = 1.0f - wet * .25f;
-    rp.width = 1.0f;
-    chain.get<5>().setParameters(rp);
-    outputGain.setGainDecibels(output);
-
-    // Etapa INPUT real antes del rack: los VST3 reciben la señal al nivel elegido.
+    // Gain staging before inserts and final output trim are utility stages only.
+    chain.get<0>().setGainDecibels(parameters.getRawParameterValue("input")->load());
+    outputGain.setGainDecibels(parameters.getRawParameterValue("output")->load());
     juce::dsp::AudioBlock<float> block(buffer);
-    auto context = juce::dsp::ProcessContextReplacing<float>(block);
-    chain.get<0>().process(context);
+    chain.get<0>().process(juce::dsp::ProcessContextReplacing<float>(block));
 
-    // Cada VST3 recibe la salida del anterior, respetando el orden visible del rack.
+    // Every enabled external VST3 processes the previous insert's output in rack order.
     {
         juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
@@ -133,49 +103,10 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
-    // El tono y la dinamica internos se aplican despues de los inserts externos.
-    chain.get<1>().process(context);
-    chain.get<2>().process(context);
-    chain.get<3>().process(context);
-    chain.get<4>().process(context);
-    chain.get<5>().process(context);
-
-    // Gentle post-chain saturation with a dry/wet blend.
-    if (saturation > 0.001f) {
-        const float drive = 1.0f + saturation * 4.0f;
-        const float norm = std::tanh(drive);
-        for (int ch = 0; ch < buffer.getNumChannels(); ++ch) {
-            auto* data = buffer.getWritePointer(ch);
-            for (int i = 0; i < buffer.getNumSamples(); ++i) {
-                const float shaped = std::tanh(data[i] * drive) / norm;
-                data[i] = data[i] * (1.0f - saturation * .5f) + shaped * saturation * .5f;
-            }
-        }
-    }
-
-    // Tempo-independent stereo echo; the control blends the delayed signal.
-    if (delayBuffer.getNumSamples() > 1 && delayWet > 0.001f) {
-        const int delaySamples = juce::jlimit(1, delayBuffer.getNumSamples() - 1,
-                                               (int) (currentSampleRate * 0.28));
-        for (int i = 0; i < buffer.getNumSamples(); ++i) {
-            const int readPosition = (delayWritePosition - delaySamples + delayBuffer.getNumSamples())
-                                     % delayBuffer.getNumSamples();
-            for (int ch = 0; ch < juce::jmin(buffer.getNumChannels(), delayBuffer.getNumChannels()); ++ch) {
-                const float dry = buffer.getSample(ch, i);
-                const float delayed = delayBuffer.getSample(ch, readPosition);
-                delayBuffer.setSample(ch, delayWritePosition, dry + delayed * .28f);
-                buffer.setSample(ch, i, dry * (1.0f - delayWet * .45f) + delayed * delayWet * .45f);
-            }
-            delayWritePosition = (delayWritePosition + 1) % delayBuffer.getNumSamples();
-        }
-    }
-
-    // Procesamiento interno posterior al rack y proteccion final de pico.
     juce::dsp::AudioBlock<float> finalBlock(buffer);
     outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
     outputLimiter.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
 }
-
 
 juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     const juce::Array<juce::PluginDescription>& descriptions, int presetId,
