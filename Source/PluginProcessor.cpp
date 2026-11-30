@@ -115,6 +115,19 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     chain.get<0>().setGainDecibels(input);
     outputGain.setGainDecibels(output);
 
+    // El rack VST3 es la primera etapa de la ruta de audio: cada modulo recibe
+    // la salida del anterior, en el orden visible de los diez espacios.
+    {
+        juce::MidiBuffer emptyMidi;
+        const juce::ScopedTryLock pluginGuard(externalPluginLock);
+        if (pluginGuard.isLocked()) {
+            for (size_t i = 0; i < externalPlugins.size(); ++i) {
+                if (externalPlugins[i] != nullptr && i < externalPluginEnabled.size() && externalPluginEnabled[i])
+                    externalPlugins[i]->processBlock(buffer, emptyMidi);
+            }
+        }
+    }
+
     juce::dsp::AudioBlock<float> block(buffer);
     chain.process(juce::dsp::ProcessContextReplacing<float>(block));
 
@@ -145,19 +158,6 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 buffer.setSample(ch, i, dry * (1.0f - delayWet * .45f) + delayed * delayWet * .45f);
             }
             delayWritePosition = (delayWritePosition + 1) % delayBuffer.getNumSamples();
-        }
-    }
-
-    // El rack VST3 es la primera etapa de la ruta de audio: cada modulo recibe
-    // la salida del anterior, en el orden visible de los diez espacios.
-    {
-        juce::MidiBuffer emptyMidi;
-        const juce::ScopedTryLock pluginGuard(externalPluginLock);
-        if (pluginGuard.isLocked()) {
-            for (size_t i = 0; i < externalPlugins.size(); ++i) {
-                if (externalPlugins[i] != nullptr && i < externalPluginEnabled.size() && externalPluginEnabled[i])
-                    externalPlugins[i]->processBlock(buffer, emptyMidi);
-            }
         }
     }
 
