@@ -26,9 +26,9 @@ void NIQSTARCHAINAIProcessor::prepareToPlay(double sr, int block) {
     juce::dsp::ProcessSpec spec { sr, (juce::uint32) block, (juce::uint32) getTotalNumOutputChannels() };
     chain.prepare(spec);
     chain.get<0>().setRampDurationSeconds(.02);
-    chain.get<1>().coefficients = Filter::Coefficients::makeHighPass(sr, 80.0);
-    chain.get<2>().coefficients = Filter::Coefficients::makeLowShelf(sr, 250.0, 0.707, 1.0);
-    chain.get<3>().coefficients = Filter::Coefficients::makePeakFilter(sr, 3500.0, 0.8, 1.0);
+    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, 80.0);
+    chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, 250.0, 0.707, 1.0);
+    chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, 3500.0, 0.8, 1.0);
     chain.get<4>().setAttack(12.f);
     chain.get<4>().setRelease(100.f);
     chain.get<5>().setParameters(juce::dsp::Reverb::Parameters{});
@@ -62,10 +62,10 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const auto output = parameters.getRawParameterValue("output")->load();
 
     chain.get<0>().setGainDecibels(input);
-    chain.get<1>().coefficients = Filter::Coefficients::makeHighPass(currentSampleRate, (double) hpf);
-    chain.get<2>().coefficients = Filter::Coefficients::makeLowShelf(currentSampleRate, 250.0, 0.707,
+    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, (double) hpf);
+    chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(currentSampleRate, 250.0, 0.707,
                                              juce::Decibels::decibelsToGain(low));
-    chain.get<3>().coefficients = Filter::Coefficients::makePeakFilter(currentSampleRate, 3500.0, 0.8,
+    chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(currentSampleRate, 3500.0, 0.8,
                                              juce::Decibels::decibelsToGain(presence));
     chain.get<4>().setThreshold(threshold);
     chain.get<4>().setRatio(ratio);
