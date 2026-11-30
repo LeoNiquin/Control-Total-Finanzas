@@ -122,6 +122,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     const juce::Array<juce::PluginDescription>& descriptions, int presetId,
     const juce::Array<bool>& enabled, const juce::Array<juce::String>& pluginStates) {
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
+    std::vector<bool> newEnabled;
     juce::StringArray loadedNames;
     juce::StringArray errors;
 
@@ -222,6 +223,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
         }
         instance->prepareToPlay(currentSampleRate, currentBlockSize);
         loadedNames.add(description.name);
+        newEnabled.push_back(descriptionIndex >= enabled.size() ? true : enabled[descriptionIndex]);
         newChain.push_back(std::move(instance));
     }
 
@@ -235,9 +237,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
         for (auto& window : pluginEditorWindows)
             window.reset();
         externalPlugins.swap(newChain);
-        externalPluginEnabled.clear();
-        for (int i = 0; i < (int) externalPlugins.size(); ++i)
-            externalPluginEnabled.push_back(i >= enabled.size() ? true : enabled[i]);
+        externalPluginEnabled.swap(newEnabled);
     }
 
     if (loadedCount == 0) {
