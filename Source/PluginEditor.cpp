@@ -43,6 +43,20 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     aDelay = std::make_unique<Attachment>(v, "delay", delay);
     aOutput = std::make_unique<Attachment>(v, "output", output);
 
+    presetLabel.setText("PRESETS DE VOZ", juce::dontSendNotification);
+    presetLabel.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    presetLabel.setColour(juce::Label::textColourId, juce::Colour(0, 210, 190));
+    addAndMakeVisible(presetLabel);
+    presetBox.addItem("Selecciona un preset...", 1);
+    presetBox.addItem("Balada pop romantica - inspirado en Luis Fonsi", 2);
+    presetBox.addItem("Reggaeton urbano - Farruko / Daddy Yankee", 3);
+    presetBox.addItem("Cumbia peruana - Agua Marina", 4);
+    presetBox.addItem("EDM vocal - Alan Walker", 5);
+    presetBox.addItem("Voz limpia de estudio", 6);
+    presetBox.setSelectedId(1, juce::dontSendNotification);
+    presetBox.onChange = [this] { applyPreset(presetBox.getSelectedId()); };
+    addAndMakeVisible(presetBox);
+
     aiPrompt.setMultiLine(false);
     aiPrompt.setReturnKeyStartsNewLine(false);
     aiPrompt.setTextToShowWhenEmpty("Ej.: mejora mi voz para una balada romantica...", juce::Colour(125, 145, 160));
@@ -73,7 +87,7 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
     aiStatus.setText("Consultando IA local...", juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
 
-    aiWorker.addJob([safeThis, prompt]() {
+    juce::Thread::launch([safeThis, prompt]() {
         juce::String error;
         juce::DynamicObject::Ptr request = new juce::DynamicObject();
         request->setProperty("model", "llama3.2");
@@ -88,10 +102,10 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
 
         const auto body = juce::JSON::toString(juce::var(request.get()));
         juce::URL url("http://127.0.0.1:11434/api/generate");
-        juce::URL::InputStreamOptions options(juce::URL::ParameterHandling::inAddress);
-        options = options.withConnectionTimeoutMs(12000)
-                         .withHttpRequestCmd("POST")
-                         .withExtraHeaders("Content-Type: application/json");
+        auto options = juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
+                           .withConnectionTimeoutMs(12000)
+                           .withHttpRequestCmd("POST")
+                           .withExtraHeaders("Content-Type: application/json");
         auto stream = url.withPOSTData(body).createInputStream(options);
 
         if (stream == nullptr) {
@@ -123,7 +137,7 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
                 safeThis->aiSend.setEnabled(true);
             }
         });
-    }, true);
+    });
 }
 
 void NIQSTARCHAINAIEditor::applyAISettings(const juce::var& settings) {
@@ -141,6 +155,29 @@ void NIQSTARCHAINAIEditor::applyAISettings(const juce::var& settings) {
     }
     const auto advice = settings.getProperty("advice", "Ajustes aplicados. Escucha y afina a tu gusto.");
     aiStatus.setText("IA LOCAL: " + advice.toString(), juce::dontSendNotification);
+}
+
+void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
+    if (presetId <= 1)
+        return;
+    // Valores iniciales orientativos; no son replicas exactas de mezclas comerciales.
+    const float presets[][10] = {
+        { 0.0f, 85.0f, 1.0f, 2.5f, -20.0f, 2.6f, 0.08f, 0.22f, 0.08f, -1.0f },
+        { 1.0f, 95.0f, 1.5f, 3.5f, -16.0f, 3.8f, 0.18f, 0.10f, 0.24f, -1.5f },
+        { 0.0f, 75.0f, 1.8f, 2.0f, -18.0f, 3.0f, 0.12f, 0.18f, 0.12f, -1.0f },
+        { 0.0f, 100.0f, -0.5f, 2.0f, -22.0f, 2.4f, 0.10f, 0.30f, 0.18f, -1.0f },
+        { 0.0f, 80.0f, 0.0f, 1.5f, -18.0f, 2.5f, 0.03f, 0.08f, 0.0f, -1.0f }
+    };
+    const juce::String ids[] = { "input", "hpf", "loweq", "presence", "threshold",
+                                 "ratio", "saturation", "reverb", "delay", "output" };
+    const int row = juce::jlimit(0, 4, presetId - 2);
+    for (int i = 0; i < 10; ++i) {
+        if (auto* parameter = processor.parameters.getParameter(ids[i])) {
+            const auto normalised = parameter->getNormalisableRange().convertTo0to1(presets[row][i]);
+            parameter->setValueNotifyingHost(normalised);
+        }
+    }
+    aiStatus.setText("Preset cargado. Ajusta segun tu voz y microfono.", juce::dontSendNotification);
 }
 
 void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label, const juce::String& name) {
@@ -186,10 +223,12 @@ void NIQSTARCHAINAIEditor::resized() {
         const int row = i / 5;
         const int col = i % 5;
         const int x = margin + col * (cellW + gap);
-        const int y = 100 + row * 164;
+        const int y = 118 + row * 164;
         labels[i]->setBounds(x, y, cellW, 22);
         sliders[i]->setBounds(x + 2, y + 22, cellW - 4, cellH - 24);
     }
+    presetLabel.setBounds(30, 84, 105, 24);
+    presetBox.setBounds(140, 82, getWidth() - 170, 28);
     aiPrompt.setBounds(30, getHeight() - 91, getWidth() - 280, 28);
     aiSend.setBounds(getWidth() - 238, getHeight() - 91, 208, 28);
     aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
