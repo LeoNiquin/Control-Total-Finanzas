@@ -127,9 +127,9 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
         if (pluginGuard.isLocked()) {
-            for (auto& plugin : externalPlugins) {
-                if (plugin != nullptr)
-                    plugin->processBlock(buffer, emptyMidi);
+            for (size_t i = 0; i < externalPlugins.size(); ++i) {
+                if (externalPlugins[i] != nullptr && i < externalPluginEnabled.size() && externalPluginEnabled[i])
+                    externalPlugins[i]->processBlock(buffer, emptyMidi);
             }
         }
     }
@@ -139,7 +139,8 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
 
 juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
-    const juce::Array<juce::PluginDescription>& descriptions, int presetId) {
+    const juce::Array<juce::PluginDescription>& descriptions, int presetId,
+    const juce::Array<bool>& enabled) {
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
     juce::StringArray loadedNames;
     juce::StringArray errors;
@@ -234,6 +235,9 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     {
         const juce::ScopedLock lock(externalPluginLock);
         externalPlugins.swap(newChain);
+        externalPluginEnabled.clear();
+        for (int i = 0; i < (int) externalPlugins.size(); ++i)
+            externalPluginEnabled.push_back(i >= enabled.size() ? true : enabled[i]);
     }
 
     if (loadedCount == 0) {
