@@ -25,7 +25,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
-    juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions);
+    juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
 private:
