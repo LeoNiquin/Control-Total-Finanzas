@@ -8,6 +8,12 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     title.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(title);
 
+    brand.setText("DOBLE N RECORDS", juce::dontSendNotification);
+    brand.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    brand.setColour(juce::Label::textColourId, juce::Colour(0, 220, 195));
+    brand.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(brand);
+
     subtitle.setText("VOCAL STUDIO  |  INPUT  •  TONE  •  DYNAMICS  •  SPACE", juce::dontSendNotification);
     subtitle.setFont(juce::Font(juce::FontOptions(12.0f)));
     subtitle.setColour(juce::Label::textColourId, juce::Colour(150, 170, 185));
@@ -63,6 +69,7 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
 
 void NIQSTARCHAINAIEditor::resized() {
     title.setBounds(20, 12, getWidth() - 40, 34);
+    brand.setBounds(getWidth() - 205, 13, 175, 22);
     subtitle.setBounds(20, 43, getWidth() - 40, 20);
     juce::Slider* sliders[] = { &input, &hpf, &loweq, &presence, &threshold,
                                 &ratio, &saturation, &reverb, &delay, &output };
