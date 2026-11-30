@@ -32,8 +32,11 @@ void NIQSTARCHAINAIProcessor::prepareToPlay(double sr, int block) {
     chain.get<4>().setAttack(12.f);
     chain.get<4>().setRelease(100.f);
     chain.get<5>().setParameters(juce::dsp::Reverb::Parameters{});
-    chain.get<6>().setThreshold(-1.0f);
-    chain.get<6>().setRelease(80.0f);
+    outputGain.prepare(spec);
+    outputGain.setRampDurationSeconds(0.03);
+    outputLimiter.prepare(spec);
+    outputLimiter.setThreshold(-1.0f);
+    outputLimiter.setRelease(80.0f);
 
     const int channels = juce::jmax(1, getTotalNumOutputChannels());
     delayBuffer.setSize(channels, juce::jmax(2, (int) std::ceil(sr * 1.5)), false, true, true);
@@ -77,7 +80,8 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     rp.width = 1.0f;
     chain.get<5>().setParameters(rp);
     chain.get<6>().setThreshold(-1.0f);
-    chain.get<0>().setGainDecibels(input + output);
+    chain.get<0>().setGainDecibels(input);
+    outputGain.setGainDecibels(output);
 
     juce::dsp::AudioBlock<float> block(buffer);
     chain.process(juce::dsp::ProcessContextReplacing<float>(block));
@@ -111,6 +115,11 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             delayWritePosition = (delayWritePosition + 1) % delayBuffer.getNumSamples();
         }
     }
+
+    // Independent output level and final peak protection after all effects.
+    juce::dsp::AudioBlock<float> finalBlock(buffer);
+    outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
+    outputLimiter.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
 }
 
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
