@@ -12,7 +12,6 @@ private:
     void setupSlider(juce::Slider&, juce::Label&, const juce::String&);
     void scanInstalledPlugins();
     void askLocalAI();
-    void askOnlineAI();
     void askAI();
     void applyAISettings(const juce::var& settings);
     void applyPreset(int presetId);
@@ -21,8 +20,6 @@ private:
     juce::Label title, subtitle, brand, aiStatus, presetLabel;
     juce::ComboBox presetBox;
     juce::TextEditor aiPrompt;
-    juce::ComboBox aiMode;
-    juce::TextEditor apiKey;
     juce::TextButton aiSend { "APLICAR IA" };
     juce::TextButton scanButton { "ESCANEAR VST3" };
     juce::TextEditor pluginInventory;
