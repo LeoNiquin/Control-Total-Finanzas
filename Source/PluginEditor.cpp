@@ -67,7 +67,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     }
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
-    title.setJustificationType(juce::Justification::centred);
+    title.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(title);
 
     brand.setText("DOBLE N RECORDS", juce::dontSendNotification);
@@ -79,7 +79,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     subtitle.setText("VOCAL STUDIO  |  INPUT  •  TONE  •  DYNAMICS  •  SPACE", juce::dontSendNotification);
     subtitle.setFont(juce::Font(juce::FontOptions(12.0f)));
     subtitle.setColour(juce::Label::textColourId, juce::Colour(150, 170, 185));
-    subtitle.setJustificationType(juce::Justification::centred);
+    subtitle.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(subtitle);
 
     setupSlider(input, inputLabel, "INPUT");
@@ -140,7 +140,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
 
     aiPrompt.setMultiLine(false);
     aiPrompt.setReturnKeyStartsNewLine(false);
-    aiPrompt.setTextToShowWhenEmpty("Ej.: mejora mi voz para una balada romantica...", juce::Colour(125, 145, 160));
+    aiPrompt.setTextToShowWhenEmpty("Describe el resultado: voz al frente, calida, clara, potente, natural...", juce::Colour(125, 145, 160));
     aiPrompt.setColour(juce::TextEditor::backgroundColourId, juce::Colour(10, 16, 25));
     aiPrompt.setColour(juce::TextEditor::textColourId, juce::Colours::white);
     aiPrompt.setColour(juce::TextEditor::outlineColourId, juce::Colour(0, 150, 140));
@@ -180,7 +180,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     loadChainButton.onClick = [this] { loadChainPreset(); };
     addAndMakeVisible(loadChainButton);
 
-    inputMeter.setText("ENTRADA: esperando señal...", juce::dontSendNotification);
+    inputMeter.setText("DIAGNOSTICO DE ENTRADA | esperando señal...", juce::dontSendNotification);
     inputMeter.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
     inputMeter.setColour(juce::Label::textColourId, juce::Colour(0, 225, 195));
     addAndMakeVisible(inputMeter);
@@ -217,11 +217,11 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
         };
         addAndMakeVisible(open);
         auto& up = rackUp[(size_t) slot];
-        up.setButtonText("↑");
+        up.setButtonText("UP");
         up.onClick = [this, slot] { moveRackSlot(slot, slot - 1); };
         addAndMakeVisible(up);
         auto& down = rackDown[(size_t) slot];
-        down.setButtonText("↓");
+        down.setButtonText("DN");
         down.onClick = [this, slot] { moveRackSlot(slot, slot + 1); };
         addAndMakeVisible(down);
     }
@@ -740,15 +740,9 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setGradientFill(hg); g.fillRoundedRectangle(header, 12);
     g.setColour(juce::Colour(104, 139, 158).withAlpha(.65f)); g.drawRoundedRectangle(header, 12, 1.0f);
     g.setColour(cyan); g.fillRoundedRectangle(juce::Rectangle<float>(29, 25, 4, 48), 2);
-    g.setColour(white); g.setFont(juce::Font(juce::FontOptions(27, juce::Font::bold)));
-    g.drawText("NIQ STAR CHAIN AI", 46, 22, 470, 34, juce::Justification::centredLeft);
-    g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(10, juce::Font::bold)));
-    g.drawText("VOCAL STUDIO  /  VST3 INSERT RACK", 49, 56, 430, 15, juce::Justification::centredLeft);
     auto brandPlate = juce::Rectangle<float>(w - 256, 29, 220, 40);
     g.setColour(juce::Colour(5, 14, 22)); g.fillRoundedRectangle(brandPlate, 8);
     g.setColour(cyan.withAlpha(.5f)); g.drawRoundedRectangle(brandPlate, 8, 1);
-    g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(11, juce::Font::bold)));
-    g.drawText("DOBLE N RECORDS", (int)w - 246, 38, 200, 20, juce::Justification::centred);
 
     // Preset/control deck.
     auto deck = juce::Rectangle<float>(18, 98, w - 36, 94);
@@ -756,18 +750,18 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setGradientFill(dg); g.fillRoundedRectangle(deck, 11);
     g.setColour(juce::Colour(91, 126, 147).withAlpha(.55f)); g.drawRoundedRectangle(deck, 11, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(11, juce::Font::bold)));
-    g.drawText("01  PRESET LIBRARY", 32, 104, 260, 18, juce::Justification::centredLeft);
+    g.drawText("01  OBJETIVO DE PRODUCCION", 32, 104, 300, 18, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("Elige un carácter vocal y carga una cadena de efectos", 32, 171, 440, 13, juce::Justification::centredLeft);
+    g.drawText("Selecciona el caracter vocal; NIQ prepara el plan y la cadena con tus VST3.", 32, 171, 650, 13, juce::Justification::centredLeft);
 
     // Input meter deck.
     auto meter = juce::Rectangle<float>(18, 204, w - 36, 58);
     g.setColour(panel); g.fillRoundedRectangle(meter, 10);
     g.setColour(juce::Colour(0, 190, 174).withAlpha(.4f)); g.drawRoundedRectangle(meter, 10, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(10, juce::Font::bold)));
-    g.drawText("02  INPUT LEVEL", 32, 211, 150, 15, juce::Justification::centredLeft);
+    g.drawText("02  DIAGNOSTICO DE SEÑAL", 32, 211, 260, 15, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("LIVE", (int)w - 78, 211, 42, 15, juce::Justification::centredRight);
+    g.drawText("MEDICION EN TIEMPO REAL", (int)w - 245, 211, 205, 15, juce::Justification::centredRight);
     const float level = juce::jlimit(0.0f, 1.0f, (processor.getInputPeakDb() + 60.0f) / 60.0f);
     auto track = juce::Rectangle<float>(32, 235, w - 64, 8);
     g.setColour(juce::Colour(5, 13, 21)); g.fillRoundedRectangle(track, 4);
@@ -783,7 +777,7 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setGradientFill(rg); g.fillRoundedRectangle(rack, 12);
     g.setColour(juce::Colour(102, 137, 158).withAlpha(.62f)); g.drawRoundedRectangle(rack, 12, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(13, juce::Font::bold)));
-    g.drawText("03  INSERT EFFECTS", 32, 281, 270, 20, juce::Justification::centredLeft);
+    g.drawText("03  CADENA DE TRATAMIENTO | MODULOS VST3", 32, 281, 470, 20, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9, juce::Font::bold)));
     g.drawText("SIGNAL FLOW  1  →  10", (int)w - 245, 284, 205, 16, juce::Justification::centredRight);
     g.setColour(juce::Colour(111, 143, 160));
@@ -815,9 +809,9 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setGradientFill(ad); g.fillRoundedRectangle(dock, 12);
     g.setColour(cyan.withAlpha(.58f)); g.drawRoundedRectangle(dock, 12, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(11, juce::Font::bold)));
-    g.drawText("04  NIQ SMART MIX ASSISTANT", 32, (int)h - 133, 470, 18, juce::Justification::centredLeft);
+    g.drawText("04  INGENIERO NIQ | INDICA QUE NECESITA TU VOZ", 32, (int)h - 133, 600, 18, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("Asistente local  •  Sin API  •  Sin conexión a internet", 32, (int)h - 29, 500, 13, juce::Justification::centredLeft);
+    g.drawText("Motor local por reglas y parametros VST3; no requiere API ni conexion.", 32, (int)h - 29, 600, 13, juce::Justification::centredLeft);
 }
 
 void NIQSTARCHAINAIEditor::resized() {
@@ -828,7 +822,7 @@ void NIQSTARCHAINAIEditor::resized() {
     inventoryButton.setBounds(177, 150, 118, 25);
     saveChainButton.setBounds(302, 150, 138, 25);
     loadChainButton.setBounds(447, 150, 132, 25);
-    inputMeter.setBounds(596, 150, w - 630, 25);
+    inputMeter.setBounds(32, 228, w - 64, 18);
     const int rackY = 333, rowH = 40;
     for (int i = 0; i < rackSlots; ++i) {
         const int y = rackY + i * rowH;
@@ -842,16 +836,15 @@ void NIQSTARCHAINAIEditor::resized() {
     aiPrompt.setBounds(174, h - 103, w - 510, 29);
     aiSend.setBounds(w - 324, h - 103, 112, 29);
     aiStatus.setBounds(32, h - 70, w - 64, 25);
-    title.setBounds(50, 21, 470, 34);
-    subtitle.setBounds(54, 54, 470, 18);
-    brand.setBounds(w - 256, 37, 220, 22);
+    title.setBounds(48, 20, 520, 36);
+    subtitle.setBounds(50, 57, 560, 17);
+    brand.setBounds(w - 250, 37, 210, 22);
 }
 
 void NIQSTARCHAINAIEditor::timerCallback() {
     const float rms = processor.getInputRmsDb();
     const float peak = processor.getInputPeakDb();
-    inputMeter.setText("SEÑAL ENTRANTE   RMS: " + juce::String(rms, 1) +
-        " dBFS     PICO: " + juce::String(peak, 1) + " dBFS", juce::dontSendNotification);
+    inputMeter.setText("ENTRADA  |  RMS: " + juce::String(rms, 1) + " dBFS  |  PICO: " + juce::String(peak, 1) + " dBFS  |  " + (peak > -3.0f ? "ALERTA: nivel alto" : (rms < -55.0f ? "ESPERANDO VOZ / NIVEL BAJO" : "SEÑAL DETECTADA")), juce::dontSendNotification);
     inputMeter.setColour(juce::Label::textColourId, peak > -3.0f
         ? juce::Colour(255, 105, 90) : juce::Colour(0, 225, 195));
 }
@@ -876,8 +869,6 @@ void NIQSTARCHAINAIEditor::runAutoMix() {
     setValue("threshold", -20.0f);
     setValue("ratio", 2.8f);
     setValue("saturation", 0.05f);
-    setValue("reverb", 0.12f);
-    setValue("delay", 0.0f);
     setValue("output", -1.0f);
 
     if (rms < -35.0f) {
