@@ -226,31 +226,39 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
             float value = parameter->getValue();
             bool shouldSet = false;
 
+            // Los valores cambian por estilo: no se aplica una cadena con los mismos
+            // ajustes a todos los presets. Son puntos de partida, no copias de artistas.
+            const bool urban = presetId == 3 || presetId == 4 || presetId == 7;
+            const bool acoustic = presetId == 2 || presetId == 5 || presetId == 10;
+            const bool cumbia = presetId == 6 || presetId == 11;
+            const bool christian = presetId >= 12;
+            const float reverbMix = urban ? 0.12f : (cumbia ? 0.18f : (christian ? 0.27f : (acoustic ? 0.30f : 0.22f)));
+            const float delayMix = urban ? 0.24f : (cumbia ? 0.18f : (christian ? 0.12f : (acoustic ? 0.08f : 0.16f)));
             if (parameterName.contains("mix") || parameterName == "wet" || parameterName.contains("wet level")) {
-                value = isReverb ? 0.20f : (isDelay ? 0.14f : 0.12f); shouldSet = true;
+                value = isReverb ? reverbMix : (isDelay ? delayMix : 0.12f); shouldSet = true;
             } else if (parameterName.contains("dry") && (isReverb || isDelay)) {
-                value = 0.90f; shouldSet = true;
+                value = isReverb ? 1.0f - reverbMix : 1.0f - delayMix; shouldSet = true;
             } else if (parameterName.contains("threshold") && isCompressor) {
-                value = 0.58f; shouldSet = true;
+                value = urban ? 0.66f : (cumbia ? 0.56f : (christian ? 0.50f : 0.54f)); shouldSet = true;
             } else if (parameterName.contains("ratio") && isCompressor) {
-                value = 0.32f; shouldSet = true;
+                value = urban ? 0.42f : (cumbia ? 0.34f : (christian ? 0.28f : 0.24f)); shouldSet = true;
             } else if (parameterName.contains("attack") && isCompressor) {
-                value = 0.18f; shouldSet = true;
+                value = urban ? 0.10f : (cumbia ? 0.20f : (christian ? 0.28f : 0.34f)); shouldSet = true;
             } else if (parameterName.contains("release") && isCompressor) {
-                value = 0.42f; shouldSet = true;
+                value = urban ? 0.55f : (cumbia ? 0.42f : (christian ? 0.48f : 0.38f)); shouldSet = true;
             } else if ((parameterName.contains("reduction") || parameterName.contains("amount")) && isDeEsser) {
-                value = 0.28f; shouldSet = true;
+                value = urban ? 0.36f : (cumbia ? 0.30f : 0.24f); shouldSet = true;
             } else if ((parameterName.contains("speed") || parameterName.contains("retune")) && isTune) {
-                value = (presetId == 3 || presetId == 4 || presetId == 7) ? 0.22f : 0.48f;
+                value = urban ? 0.12f : (cumbia ? 0.30f : (christian ? 0.42f : 0.55f));
                 shouldSet = true;
             } else if (parameterName.contains("human") && isTune) {
-                value = 0.58f; shouldSet = true;
+                value = urban ? 0.22f : (christian ? 0.68f : 0.58f); shouldSet = true;
             } else if (parameterName.contains("feedback") && isDelay) {
-                value = 0.24f; shouldSet = true;
+                value = urban ? 0.34f : (cumbia ? 0.28f : 0.18f); shouldSet = true;
             } else if (parameterName.contains("size") && isReverb) {
-                value = 0.38f; shouldSet = true;
+                value = christian ? 0.68f : (acoustic ? 0.58f : (urban ? 0.30f : 0.46f)); shouldSet = true;
             } else if ((parameterName.contains("drive") || parameterName.contains("amount")) && isSaturation) {
-                value = 0.18f; shouldSet = true;
+                value = urban ? 0.28f : (cumbia ? 0.22f : 0.12f); shouldSet = true;
             }
 
             if (shouldSet)
