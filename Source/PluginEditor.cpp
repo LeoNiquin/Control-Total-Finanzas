@@ -57,7 +57,7 @@ juce::File getPluginCacheFile() {
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1120, 1020);
+    setSize(1280, 920);
     startTimerHz(12);
     // Cargar inventario persistente: abrir/cambiar presets no debe volver a escanear.
     const auto cacheFile = getPluginCacheFile();
@@ -104,6 +104,16 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     aReverb = std::make_unique<Attachment>(v, "reverb", reverb);
     aDelay = std::make_unique<Attachment>(v, "delay", delay);
     aOutput = std::make_unique<Attachment>(v, "output", output);
+
+    // La consola nueva controla los efectos desde los VST3 insertados.
+    // Los antiguos controles DSP se mantienen ocultos por compatibilidad de proyectos.
+    for (auto* control : std::array<juce::Component*, 20> {
+        &input, &hpf, &loweq, &presence, &threshold, &ratio, &saturation, &reverb, &delay, &output,
+        &inputLabel, &hpfLabel, &loweqLabel, &presenceLabel, &thresholdLabel, &ratioLabel,
+        &saturationLabel, &reverbLabel, &delayLabel, &outputLabel
+    })
+        control->setVisible(false);
+
 
     presetLabel.setText("PRESETS DE VOZ", juce::dontSendNotification);
     presetLabel.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
@@ -650,133 +660,148 @@ void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label,
 }
 
 void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
-    const auto bounds = getLocalBounds().toFloat();
-    const juce::Colour top(10, 16, 27);
-    const juce::Colour bottom(16, 25, 39);
-    g.setGradientFill(juce::ColourGradient(top, 0.0f, 0.0f, bottom,
-                                           0.0f, (float) getHeight(), false));
-    g.fillAll();
+    const float w = (float) getWidth();
+    const float h = (float) getHeight();
+    g.fillAll(juce::Colour(7, 12, 20));
 
-    // Borde exterior y acentos de identidad.
-    g.setColour(juce::Colour(0, 220, 195).withAlpha(0.75f));
-    g.drawRoundedRectangle(bounds.reduced(7.0f), 15.0f, 1.5f);
+    juce::ColourGradient bg(juce::Colour(15, 27, 41), 0, 0,
+                            juce::Colour(5, 10, 17), 0, h, false);
+    g.setGradientFill(bg);
+    g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(7.0f), 15.0f);
+
+    // Header tipo DAW: marca, estado del motor y superficie de consola.
+    g.setColour(juce::Colour(0, 225, 198).withAlpha(0.95f));
+    g.fillRoundedRectangle(juce::Rectangle<float>(22, 20, 5, 52), 2.0f);
+    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.10f));
+    g.fillRoundedRectangle(juce::Rectangle<float>(34, 17, w - 68, 62), 10.0f);
+    g.setColour(juce::Colour(75, 112, 132).withAlpha(0.65f));
+    g.drawRoundedRectangle(juce::Rectangle<float>(34, 17, w - 68, 62), 10.0f, 1.0f);
+    g.setColour(juce::Colours::white);
+    g.setFont(juce::Font(juce::FontOptions(25.0f, juce::Font::bold)));
+    g.drawText("NIQ STAR CHAIN AI", 52, 23, 390, 30, juce::Justification::centredLeft);
+    g.setColour(juce::Colour(0, 225, 198));
+    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+    g.drawText("VOCAL PRODUCTION WORKSTATION  /  VST3 HOST", 54, 53, 470, 16,
+               juce::Justification::centredLeft);
+    g.setColour(juce::Colour(190, 210, 220));
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    g.drawText("DOBLE N RECORDS", (int)w - 230, 35, 175, 22, juce::Justification::centredRight);
+
+    // Preset / library toolbar.
+    auto toolbar = juce::Rectangle<float>(22, 92, w - 44, 94);
+    g.setColour(juce::Colour(18, 31, 46));
+    g.fillRoundedRectangle(toolbar, 10.0f);
+    g.setColour(juce::Colour(74, 105, 125).withAlpha(0.55f));
+    g.drawRoundedRectangle(toolbar, 10.0f, 1.0f);
     g.setColour(juce::Colour(0, 220, 195));
-    g.fillRoundedRectangle(juce::Rectangle<float>(22.0f, 9.0f, 5.0f, 53.0f), 2.0f);
-    g.setColour(juce::Colour(0, 220, 195).withAlpha(0.18f));
-    g.fillRoundedRectangle(juce::Rectangle<float>(31.0f, 10.0f,
-        (float) getWidth() - 62.0f, 54.0f), 9.0f);
+    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
+    g.drawText("VOCAL CHAINS", 34, 96, 100, 17, juce::Justification::centredLeft);
+    g.setColour(juce::Colour(130, 158, 174));
+    g.drawText("Elige un estilo y construye tu cadena con tus propios VST3", 34, 164,
+               (int)w - 68, 15, juce::Justification::centredLeft);
 
-    // Panel principal de procesamiento con dos filas de controles.
-    const auto panel = juce::Rectangle<float>(18.0f, 82.0f,
-        (float) getWidth() - 36.0f, 376.0f);
-    g.setColour(juce::Colour(22, 32, 47));
-    g.fillRoundedRectangle(panel, 12.0f);
-    g.setColour(juce::Colour(75, 105, 125).withAlpha(0.45f));
-    g.drawRoundedRectangle(panel, 12.0f, 1.0f);
-    g.setColour(juce::Colour(0, 210, 190));
-    g.drawFittedText("VOCAL PROCESSING  /  CONTROL CENTER", 28, 66,
-                     getWidth() - 56, 18, juce::Justification::centred, 1);
+    // Signal overview.
+    auto signal = juce::Rectangle<float>(22, 198, w - 44, 66);
+    g.setColour(juce::Colour(13, 24, 37));
+    g.fillRoundedRectangle(signal, 9.0f);
+    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.5f));
+    g.drawRoundedRectangle(signal, 9.0f, 1.0f);
+    g.setColour(juce::Colour(0, 225, 198));
+    g.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
+    g.drawText("INPUT MONITOR", 36, 204, 120, 16, juce::Justification::centredLeft);
+    g.setColour(juce::Colour(115, 145, 162));
+    g.drawText("AUDIO FLOW", (int)w - 140, 204, 100, 16, juce::Justification::centredRight);
+    g.setColour(juce::Colour(40, 61, 77));
+    g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, w - 72, 7), 3.0f);
+    const float meterWidth = juce::jlimit(0.0f, w - 72.0f,
+        (float) juce::jmap(processor.getInputPeakDb(), -60.0f, 0.0f, 0.0, (double)(w - 72.0f)));
+    g.setColour(processor.getInputPeakDb() > -3.0f ? juce::Colour(255, 100, 86) : juce::Colour(0, 220, 190));
+    g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, meterWidth, 7), 3.0f);
 
-    // Separador visual entre las etapas de entrada y tratamiento.
-    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.28f));
-    g.drawLine(28.0f, 280.0f, (float) getWidth() - 28.0f, 280.0f, 1.0f);
-
-    // Rack VST3 ampliado: diez modulos independientes con aspecto de hardware.
-    const auto rack = juce::Rectangle<float>(18.0f, 466.0f,
-        (float) getWidth() - 36.0f, 406.0f);
-    juce::ColourGradient rackFace(juce::Colour(25, 39, 55), 0.0f, 466.0f,
-                                  juce::Colour(10, 18, 29), 0.0f, 872.0f, false);
-    g.setGradientFill(rackFace);
-    g.fillRoundedRectangle(rack, 12.0f);
-    g.setColour(juce::Colour(100, 132, 151).withAlpha(0.58f));
-    g.drawRoundedRectangle(rack, 12.0f, 1.2f);
-    g.setColour(juce::Colour(0, 210, 190));
-    g.drawFittedText("10-SLOT VST3 EFFECT RACK  /  DOBLE N RECORDS", 28, 455,
-                     getWidth() - 56, 18, juce::Justification::centred, 1);
+    // Main insert rack: the ten actual hosted plugins are the effect controls.
+    auto rack = juce::Rectangle<float>(22, 278, w - 44, h - 430);
+    juce::ColourGradient rackGradient(juce::Colour(22, 37, 53), 0, 278,
+                                      juce::Colour(9, 17, 28), 0, h - 152, false);
+    g.setGradientFill(rackGradient);
+    g.fillRoundedRectangle(rack, 11.0f);
+    g.setColour(juce::Colour(75, 111, 132).withAlpha(0.65f));
+    g.drawRoundedRectangle(rack, 11.0f, 1.1f);
+    g.setColour(juce::Colour(0, 225, 198));
+    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+    g.drawText("INSERT EFFECTS  /  10 SLOT RACK", 38, 285, 420, 22,
+               juce::Justification::centredLeft);
+    g.setColour(juce::Colour(133, 162, 178));
     g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
-    g.setColour(juce::Colour(133, 165, 180));
-    g.drawText("SLOT", 36, 501, 30, 15, juce::Justification::centredLeft);
-    g.drawText("PLUGIN / INSERT", 70, 501, getWidth() - 550, 15, juce::Justification::centredLeft);
-    g.drawText("POWER", getWidth() - 400, 501, 90, 15, juce::Justification::centred);
-    g.drawText("EDITOR", getWidth() - 300, 501, 78, 15, juce::Justification::centred);
-    g.drawText("ORDER", getWidth() - 205, 501, 94, 15, juce::Justification::centred);
+    g.drawText("SLOT", 42, 313, 55, 16, juce::Justification::centredLeft);
+    g.drawText("PLUGIN MODULE", 112, 313, 360, 16, juce::Justification::centredLeft);
+    g.drawText("BYPASS", (int)w - 430, 313, 80, 16, juce::Justification::centred);
+    g.drawText("WINDOW", (int)w - 330, 313, 80, 16, juce::Justification::centred);
+    g.drawText("MOVE", (int)w - 215, 313, 110, 16, juce::Justification::centred);
     for (int slot = 0; slot < rackSlots; ++slot) {
-        const float y = 519.0f + (float) slot * 34.0f;
-        auto module = juce::Rectangle<float>(28.0f, y, (float) getWidth() - 56.0f, 30.0f);
-        g.setColour(slot % 2 == 0 ? juce::Colour(35, 50, 66) : juce::Colour(27, 41, 56));
-        g.fillRoundedRectangle(module, 5.0f);
-        g.setColour(juce::Colour(106, 139, 157).withAlpha(0.42f));
-        g.drawRoundedRectangle(module, 5.0f, 0.8f);
-        g.setColour(juce::Colour(0, 225, 200).withAlpha(0.9f));
-        g.fillRoundedRectangle(juce::Rectangle<float>(29.0f, y + 4.0f, 3.0f, 22.0f), 1.5f);
-        g.setColour(juce::Colour(176, 204, 215));
+        const float y = 333.0f + (float)slot * 40.0f;
+        auto row = juce::Rectangle<float>(34, y, w - 68, 35);
+        g.setColour(slot % 2 == 0 ? juce::Colour(30, 48, 65) : juce::Colour(24, 40, 56));
+        g.fillRoundedRectangle(row, 6.0f);
+        g.setColour(juce::Colour(88, 122, 143).withAlpha(0.42f));
+        g.drawRoundedRectangle(row, 6.0f, 0.8f);
+        g.setColour(juce::Colour(0, 225, 198));
+        g.fillRoundedRectangle(juce::Rectangle<float>(36, y + 6, 3, 23), 1.5f);
+        g.setColour(juce::Colour(205, 222, 230));
         g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-        g.drawText(juce::String(slot + 1).paddedLeft('0', 2), 36, (int) y + 1, 28, 28,
+        g.drawText(juce::String(slot + 1).paddedLeft('0', 2), 48, (int)y + 4, 48, 27,
                    juce::Justification::centred);
+        g.setColour(juce::Colour(0, 210, 190).withAlpha(0.35f));
+        g.drawVerticalLine((int)w - 447, y + 5, y + 30);
     }
 
-    // Consola del asistente IA.
-    const auto assistant = juce::Rectangle<float>(18.0f,
-        (float) getHeight() - 122.0f, (float) getWidth() - 36.0f, 104.0f);
-    g.setColour(juce::Colour(19, 29, 43));
-    g.fillRoundedRectangle(assistant, 11.0f);
-    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.55f));
-    g.drawRoundedRectangle(assistant, 11.0f, 1.0f);
-    g.setColour(juce::Colour(0, 220, 195));
-    g.drawFittedText("AI VOCAL ENGINE  /  DOBLE N RECORDS", 30,
-        getHeight() - 116, getWidth() - 60, 18,
-        juce::Justification::centredLeft, 1);
-
-    // Firma inferior discreta.
-    g.setColour(juce::Colour(145, 170, 185).withAlpha(0.75f));
+    // Integrated local mix assistant.
+    auto assistant = juce::Rectangle<float>(22, h - 140, w - 44, 112);
+    g.setColour(juce::Colour(16, 29, 43));
+    g.fillRoundedRectangle(assistant, 10.0f);
+    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.58f));
+    g.drawRoundedRectangle(assistant, 10.0f, 1.0f);
+    g.setColour(juce::Colour(0, 225, 198));
+    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+    g.drawText("NIQ SMART MIX ASSISTANT  /  OFFLINE", 36, (int)h - 134, 360, 18,
+               juce::Justification::centredLeft);
+    g.setColour(juce::Colour(125, 151, 168));
     g.setFont(juce::Font(juce::FontOptions(9.0f)));
-    g.drawText("NIQ AUDIO TECHNOLOGY", 0, getHeight() - 14,
-               getWidth() - 18, 10, juce::Justification::centredRight);
+    g.drawText("Describe el sonido que buscas. El motor local selecciona una cadena disponible.",
+               36, (int)h - 34, (int)w - 72, 13, juce::Justification::centredLeft);
 }
 
 void NIQSTARCHAINAIEditor::resized() {
-    title.setBounds(20, 12, getWidth() - 40, 34);
-    brand.setBounds(getWidth() - 205, 13, 175, 22);
-    subtitle.setBounds(20, 43, getWidth() - 40, 20);
-    juce::Slider* sliders[] = { &input, &hpf, &loweq, &presence, &threshold,
-                                &ratio, &saturation, &reverb, &delay, &output };
-    juce::Label* labels[] = { &inputLabel, &hpfLabel, &loweqLabel, &presenceLabel, &thresholdLabel,
-                              &ratioLabel, &saturationLabel, &reverbLabel, &delayLabel, &outputLabel };
-    const int margin = 28;
-    const int gap = 8;
-    const int cellW = (getWidth() - margin * 2 - gap * 4) / 5;
-    const int cellH = 164;
-    for (int i = 0; i < 10; ++i) {
-        const int row = i / 5;
-        const int col = i % 5;
-        const int x = margin + col * (cellW + gap);
-        const int y = 118 + row * 164;
-        labels[i]->setBounds(x, y, cellW, 22);
-        sliders[i]->setBounds(x + 2, y + 22, cellW - 4, cellH - 24);
-    }
-    presetLabel.setBounds(30, 84, 105, 24);
-    presetBox.setBounds(140, 82, getWidth() - 170, 28);
-    scanButton.setBounds(30, 474, 150, 24);
-    inventoryButton.setBounds(168, 474, 112, 24);
-    saveChainButton.setBounds(288, 474, 142, 24);
-    loadChainButton.setBounds(438, 474, 138, 24);
-    inputMeter.setBounds(584, 474, getWidth() - 614, 24);
-    const int rackY = 521;
-    const int rackRowH = 34;
-    for (int slot = 0; slot < rackSlots; ++slot) {
-        const int y = rackY + slot * rackRowH;
-        rackSelectors[(size_t) slot].setBounds(68, y, getWidth() - 470, 25);
-        rackBypass[(size_t) slot].setBounds(getWidth() - 400, y, 90, 25);
-        rackOpen[(size_t) slot].setBounds(getWidth() - 300, y, 78, 25);
-        rackUp[(size_t) slot].setBounds(getWidth() - 205, y, 44, 25);
-        rackDown[(size_t) slot].setBounds(getWidth() - 153, y, 44, 25);
-    }
-    autoMixButton.setBounds(30, getHeight() - 91, 112, 28);
-    aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
-    aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
-    aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
-}
+    const int w = getWidth();
+    const int h = getHeight();
 
+    presetLabel.setBounds(36, 111, 100, 24);
+    presetBox.setBounds(142, 108, w - 178, 31);
+
+    scanButton.setBounds(36, 138, 142, 24);
+    inventoryButton.setBounds(186, 138, 112, 24);
+    saveChainButton.setBounds(306, 138, 142, 24);
+    loadChainButton.setBounds(456, 138, 138, 24);
+    inputMeter.setBounds(610, 138, w - 646, 24);
+
+    const int rackY = 334;
+    const int rowH = 40;
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const int y = rackY + slot * rowH;
+        rackSelectors[(size_t)slot].setBounds(108, y, w - 570, 28);
+        rackBypass[(size_t)slot].setBounds(w - 430, y, 80, 28);
+        rackOpen[(size_t)slot].setBounds(w - 330, y, 80, 28);
+        rackUp[(size_t)slot].setBounds(w - 225, y, 48, 28);
+        rackDown[(size_t)slot].setBounds(w - 168, y, 48, 28);
+    }
+
+    autoMixButton.setBounds(36, h - 103, 122, 29);
+    aiPrompt.setBounds(170, h - 103, w - 500, 29);
+    aiSend.setBounds(w - 310, h - 103, 120, 29);
+    aiStatus.setBounds(36, h - 70, w - 72, 25);
+    title.setBounds(50, 21, 430, 34);
+    subtitle.setBounds(54, 52, 470, 18);
+    brand.setBounds(w - 245, 35, 180, 22);
+}
 
 void NIQSTARCHAINAIEditor::timerCallback() {
     const float rms = processor.getInputRmsDb();
