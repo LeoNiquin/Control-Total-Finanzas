@@ -26,6 +26,8 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
+    void setCurrentPresetId(int id) noexcept { currentPresetId.store(juce::jlimit(1, 15, id)); }
+    int getCurrentPresetId() const noexcept { return currentPresetId.load(); }
     float getInputRmsDb() const noexcept { return inputRmsDb.load(); }
     float getInputPeakDb() const noexcept { return inputPeakDb.load(); }
     float getInputClipPercent() const noexcept { return inputClipPercent.load(); }
@@ -61,6 +63,7 @@ private:
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> externalPlugins;
     std::vector<bool> externalPluginEnabled;
     std::array<std::unique_ptr<juce::DocumentWindow>, 10> pluginEditorWindows;
+    std::atomic<int> currentPresetId { 1 };
     std::atomic<float> inputRmsDb { -60.0f };
     std::atomic<float> inputPeakDb { -60.0f };
     std::atomic<float> inputClipPercent { 0.0f };
