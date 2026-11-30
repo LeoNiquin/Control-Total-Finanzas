@@ -124,6 +124,11 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     aiPrompt.setColour(juce::TextEditor::outlineColourId, juce::Colour(0, 150, 140));
     addAndMakeVisible(aiPrompt);
 
+    autoMixButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0, 165, 145));
+    autoMixButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    autoMixButton.onClick = [this] { runAutoMix(); };
+    addAndMakeVisible(autoMixButton);
+
     aiSend.setColour(juce::TextButton::buttonColourId, juce::Colour(0, 135, 125));
     aiSend.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     aiSend.onClick = [this] { askAI(); };
@@ -680,7 +685,48 @@ void NIQSTARCHAINAIEditor::resized() {
         rackUp[(size_t) slot].setBounds(getWidth() - 122, y, 42, 17);
         rackDown[(size_t) slot].setBounds(getWidth() - 76, y, 42, 17);
     }
+    autoMixButton.setBounds(30, getHeight() - 91, 112, 28);
     aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
     aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
+}
+
+
+void NIQSTARCHAINAIEditor::runAutoMix() {
+    const float rms = processor.getInputRmsDb();
+    const float peak = processor.getInputPeakDb();
+    auto setValue = [this](const juce::String& id, float value) {
+        if (auto* parameter = processor.parameters.getParameter(id)) {
+            const auto normalised = parameter->getNormalisableRange().convertTo0to1(value);
+            parameter->setValueNotifyingHost(normalised);
+        }
+    };
+
+    setValue("hpf", 85.0f);
+    setValue("loweq", 0.0f);
+    setValue("presence", 1.5f);
+    setValue("threshold", -20.0f);
+    setValue("ratio", 2.8f);
+    setValue("saturation", 0.05f);
+    setValue("reverb", 0.12f);
+    setValue("delay", 0.0f);
+    setValue("output", -1.0f);
+
+    if (rms < -35.0f) {
+        setValue("input", 6.0f);
+        setValue("threshold", -24.0f);
+        setValue("ratio", 2.5f);
+    } else if (rms > -15.0f || peak > -3.0f) {
+        setValue("input", -3.0f);
+        setValue("threshold", -24.0f);
+        setValue("ratio", 3.5f);
+        setValue("presence", 0.5f);
+    } else {
+        setValue("input", 0.0f);
+    }
+
+    aiStatus.setText("MEZCLA INICIAL APLICADA | Entrada RMS: " +
+        juce::String(rms, 1) + " dBFS | Pico: " + juce::String(peak, 1) +
+        " dBFS. Ajuste inicial automatico; escucha y termina de afinar segun la voz y la cancion.",
+        juce::dontSendNotification);
 }
