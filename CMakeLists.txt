@@ -20,6 +20,8 @@ juce_add_plugin(NIQ_STAR_CHAIN_AI
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+juce_generate_juce_header(NIQ_STAR_CHAIN_AI)
+
 target_sources(NIQ_STAR_CHAIN_AI PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginProcessor.h
