@@ -16,6 +16,7 @@ private:
     void askAI();
     void applyAISettings(const juce::var& settings);
     void applyPreset(int presetId);
+    void loadPresetPlugins(int presetId);
     NIQSTARCHAINAIProcessor& processor;
     juce::Label title, subtitle, brand, aiStatus, presetLabel;
     juce::ComboBox presetBox;
