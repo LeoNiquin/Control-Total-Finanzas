@@ -52,7 +52,8 @@ NIQMetalKnobLookAndFeel& niqMetalLook() { static NIQMetalKnobLookAndFeel look; r
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1000, 900);
+    setSize(1120, 940);
+    startTimerHz(12);
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
     title.setJustificationType(juce::Justification::centred);
@@ -138,6 +139,21 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     scanButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
     scanButton.onClick = [this] { scanInstalledPlugins(); };
     addAndMakeVisible(scanButton);
+
+    inventoryButton.setColour(juce::TextButton::buttonColourId, juce::Colour(40, 65, 82));
+    inventoryButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    inventoryButton.onClick = [this] {
+        const auto report = pluginInventory.getText().isEmpty()
+            ? juce::String("Todavia no has escaneado plugins VST3.") : pluginInventory.getText();
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::Info,
+            "Plugins VST3 detectados", report, "Cerrar", this);
+    };
+    addAndMakeVisible(inventoryButton);
+
+    inputMeter.setText("ENTRADA: esperando señal...", juce::dontSendNotification);
+    inputMeter.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    inputMeter.setColour(juce::Label::textColourId, juce::Colour(0, 225, 195));
+    addAndMakeVisible(inputMeter);
 
     pluginInventory.setVisible(false);
     for (int slot = 0; slot < rackSlots; ++slot) {
@@ -676,6 +692,8 @@ void NIQSTARCHAINAIEditor::resized() {
     presetLabel.setBounds(30, 84, 105, 24);
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
     scanButton.setBounds(30, 474, 150, 24);
+    inventoryButton.setBounds(190, 474, 130, 24);
+    inputMeter.setBounds(340, 474, getWidth() - 370, 24);
     const int rackY = 501;
     const int rackRowH = 19;
     for (int slot = 0; slot < rackSlots; ++slot) {
