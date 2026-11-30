@@ -2,31 +2,33 @@
 
 Plugin VST3/Standalone de procesamiento vocal de DOBLE N RECORDS.
 
-## Modos de IA
+## IA LOCAL (sin Ollama y sin clave de API)
 
-- **IA ONLINE:** usa la API de OpenAI y requiere una API key propia. El uso de la API puede generar cargos en la cuenta del usuario.
-- **IA LOCAL:** usa el servidor compatible con OpenAI de **llama.cpp** en `http://127.0.0.1:8080`. No usa Ollama y no necesita Internet una vez descargados el runtime y el modelo GGUF.
+Esta version utiliza exclusivamente IA local mediante llama.cpp. No incluye IA online ni solicita una clave de OpenAI.
 
-## Preparar IA LOCAL en Windows
+### Instalacion automatica en Windows 11 x64
 
-1. Descarga una compilación de Windows de llama.cpp desde [llama.cpp Releases](https://github.com/ggml-org/llama.cpp/releases).
-2. Descarga un modelo conversacional en formato GGUF desde un proveedor confiable. Un modelo cuantizado Q4 suele ocupar menos espacio que uno de precisión completa.
-3. Crea estas carpetas dentro de `%APPDATA%\\NIQ STAR CHAIN AI\\`:
-   - `runtime` — coloca aquí `llama-server.exe` y las DLL que vienen con él.
-   - `models` — coloca aquí tu archivo `.gguf`.
-4. Ejecuta `Start-NIQ-Local-AI.bat` desde el repositorio. El script busca el primer modelo GGUF y arranca el servidor local. También puedes iniciarlo manualmente con CMD:
+1. Descarga el ZIP del plugin desde la seccion Actions/Artifacts del repositorio e instala el VST3 como se indica en el paquete.
+2. Haz doble clic en Start-NIQ-Local-AI.bat.
+3. La primera vez, el instalador descarga una compilacion oficial de llama.cpp para Windows x64 y el modelo Qwen2.5 1.5B Instruct Q4_K_M (aprox. 986 MB).
+4. Espera a que termine la descarga y aparezca el mensaje de inicio del servidor.
+5. Deja abierta esa ventana mientras uses la IA dentro del plugin.
 
-```bat
-llama-server.exe -m "C:\ruta\a\tu-modelo.gguf" --host 127.0.0.1 --port 8080 --ctx-size 4096
-```
+Los archivos se guardan en %APPDATA%\NIQ STAR CHAIN AI\. Las siguientes veces, el BAT reutiliza los archivos descargados y solo inicia el servidor. Se necesita Internet para la primera descarga; despues el motor y el modelo pueden funcionar sin Internet.
 
-5. Deja abierta la ventana del servidor mientras uses el modo IA LOCAL en NIQ STAR CHAIN AI.
+El modelo se descarga desde Hugging Face y se verifica mediante SHA-256 antes de usarse. El motor se descarga desde los lanzamientos oficiales de ggml-org/llama.cpp.
 
-El plugin envía las instrucciones a llama.cpp y aplica los valores recibidos a sus controles internos. El motor local y el archivo GGUF son componentes separados; esta versión del plugin no los instala ni descarga automáticamente.
+### Solucion de problemas
 
-## Estado de funciones
+- Si Windows muestra SmartScreen, comprueba que ejecutas el archivo del repositorio oficial y selecciona Mas informacion > Ejecutar de todas formas solo si confias en el origen.
+- Si la descarga se interrumpe, vuelve a ejecutar el BAT. Si el archivo del modelo quedo incompleto, el instalador lo detectara y pedira descargarlo otra vez.
+- Si el servidor no inicia por falta de memoria, cierra programas pesados e intenta nuevamente.
+- El servidor escucha solo en 127.0.0.1:8080 (solo en este equipo).
 
-- Procesamiento vocal integrado: EQ, compresión, saturación, reverb, delay y limitador.
+## Estado real de las funciones
+
+- Procesamiento vocal integrado: EQ, compresion, saturacion, reverb, delay y limitador.
 - Presets de voz orientativos.
-- Escaneo de plugins VST3 instalados: detecta y lista plugins; todavía no los carga ni los procesa dentro de un rack.
-- La IA actual modifica los parámetros DSP integrados. Todavía no analiza directamente el audio ni controla plugins externos.
+- Escaneo de plugins VST3 instalados: detecta y lista plugins; todavia no los carga ni los procesa dentro de un rack.
+- La IA actual interpreta instrucciones y modifica los parametros DSP integrados. Todavia no analiza directamente el audio ni controla plugins externos automaticamente.
+- No clona voces reales; los presets de artistas son referencias de estilo generales.
