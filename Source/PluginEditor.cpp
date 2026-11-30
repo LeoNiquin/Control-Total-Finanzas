@@ -425,7 +425,9 @@ void NIQSTARCHAINAIEditor::resized() {
     }
     presetLabel.setBounds(30, 84, 105, 24);
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
-    scanButton.setBounds(30, 474, 150, 28);\n    pluginInventory.setBounds(190, 474, getWidth() - 220, 112);\n    aiMode.setBounds(30, getHeight() - 91, 112, 28);
+    scanButton.setBounds(30, 474, 150, 28);
+    pluginInventory.setBounds(190, 474, getWidth() - 220, 112);
+    aiMode.setBounds(30, getHeight() - 91, 112, 28);
     aiPrompt.setBounds(150, getHeight() - 91, 285, 28);
     apiKey.setBounds(443, getHeight() - 91, 235, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
