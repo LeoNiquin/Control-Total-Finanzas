@@ -301,13 +301,9 @@ void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) {
             if (externalPlugins[i] == nullptr) continue;
             const auto description = externalPlugins[i]->getPluginDescription();
             auto* node = savedChain->createNewChildElement("PLUGIN");
-            node->setAttribute("name", description.name);
-            node->setAttribute("manufacturer", description.manufacturerName);
-            node->setAttribute("format", description.pluginFormatName);
-            node->setAttribute("identifier", description.fileOrIdentifier);
-            node->setAttribute("uid", description.uid);
-            node->setAttribute("category", description.category);
-            node->setAttribute("version", description.version);
+            auto descriptionXml = description.createXml();
+            descriptionXml->setTagName("DESCRIPTION");
+            node->addChildElement(descriptionXml.release());
             node->setAttribute("enabled", i >= externalPluginEnabled.size() ? true : externalPluginEnabled[i]);
             juce::MemoryBlock pluginState;
             externalPlugins[i]->getStateInformation(pluginState);
@@ -333,15 +329,8 @@ void NIQSTARCHAINAIProcessor::setStateInformation(const void* data, int size) {
         for (auto* node = savedChain->getFirstChildElement(); node != nullptr; node = node->getNextElement()) {
             if (!node->hasTagName("PLUGIN")) continue;
             juce::PluginDescription description;
-            description.name = node->getStringAttribute("name");
-            description.manufacturerName = node->getStringAttribute("manufacturer");
-            description.pluginFormatName = node->getStringAttribute("format");
-            description.fileOrIdentifier = node->getStringAttribute("identifier");
-            description.uid = node->getIntAttribute("uid");
-            description.category = node->getStringAttribute("category");
-            description.version = node->getStringAttribute("version");
-            if (description.name.isEmpty() || description.fileOrIdentifier.isEmpty() ||
-                description.pluginFormatName.isEmpty())
+            auto* descriptionXml = node->getChildByName("DESCRIPTION");
+            if (descriptionXml == nullptr || !description.loadFromXml(*descriptionXml))
                 continue;
             descriptions.add(description);
             enabled.add(node->getBoolAttribute("enabled", true));
