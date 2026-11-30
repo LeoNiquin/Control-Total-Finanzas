@@ -25,6 +25,8 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
+    float getInputRmsDb() const noexcept { return inputRmsDb.load(); }
+    float getInputPeakDb() const noexcept { return inputPeakDb.load(); }
     juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId,
                                          const juce::Array<bool>& enabled = {});
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
@@ -50,6 +52,8 @@ private:
     juce::CriticalSection externalPluginLock;
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> externalPlugins;
     std::vector<bool> externalPluginEnabled;
+    std::atomic<float> inputRmsDb { -60.0f };
+    std::atomic<float> inputPeakDb { -60.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NIQSTARCHAINAIProcessor)
 };
