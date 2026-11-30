@@ -58,6 +58,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     presetBox.addItem("Salay peruano", 9);
     presetBox.addItem("Voz limpia de estudio", 10);
     presetBox.addItem("Cumbia sureña femenina - inspirado en Dulce Yoriana", 11);
+    presetBox.addItem("Musica cristiana - voz de alabanza", 12);
     presetBox.setSelectedId(1, juce::dontSendNotification);
     presetBox.onChange = [this] { applyPreset(presetBox.getSelectedId()); };
     addAndMakeVisible(presetBox);
@@ -335,7 +336,8 @@ void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
         { 0.0f, 110.0f, 1.2f, 2.8f, -20.0f, 2.8f, 0.08f, 0.24f, 0.10f, -1.0f }, // Huayno
         { 0.0f, 90.0f, 1.0f, 2.4f, -19.0f, 2.7f, 0.10f, 0.20f, 0.14f, -1.0f }, // Salay
         { 0.0f, 80.0f, 0.0f, 1.5f, -18.0f, 2.5f, 0.03f, 0.08f, 0.0f, -1.0f }, // Voz limpia
-        { 0.0f, 105.0f, 1.0f, 3.0f, -21.0f, 2.8f, 0.08f, 0.24f, 0.14f, -1.0f } // Cumbia surena femenina
+        { 0.0f, 105.0f, 1.0f, 3.0f, -21.0f, 2.8f, 0.08f, 0.24f, 0.14f, -1.0f }, // Cumbia surena femenina
+        { 0.0f, 85.0f, 0.5f, 2.2f, -20.0f, 2.6f, 0.04f, 0.32f, 0.10f, -1.0f } // Musica cristiana
     };
     const juce::String ids[] = { "input", "hpf", "loweq", "presence", "threshold",
                                  "ratio", "saturation", "reverb", "delay", "output" };
