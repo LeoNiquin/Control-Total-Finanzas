@@ -19,6 +19,7 @@ private:
     void applyPreset(int presetId);
     void loadPresetPlugins(int presetId);
     void populateRack(const juce::Array<juce::PluginDescription>& descriptions);
+    void syncRackPluginIndices();
     void rebuildRack();
     void moveRackSlot(int from, int to);
     void saveChainPreset();
