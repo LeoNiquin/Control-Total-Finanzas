@@ -10,6 +10,7 @@ public:
 private:
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     void setupSlider(juce::Slider&, juce::Label&, const juce::String&);
+    void scanInstalledPlugins();
     void askLocalAI();
     void askOnlineAI();
     void askAI();
@@ -22,6 +23,9 @@ private:
     juce::ComboBox aiMode;
     juce::TextEditor apiKey;
     juce::TextButton aiSend { "APLICAR IA" };
+    juce::TextButton scanButton { "ESCANEAR VST3" };
+    juce::TextEditor pluginInventory;
+    juce::KnownPluginList knownPlugins;
     juce::Slider input, hpf, loweq, presence, threshold, ratio, saturation, reverb, delay, output;
     juce::Label inputLabel, hpfLabel, loweqLabel, presenceLabel, thresholdLabel, ratioLabel,
                 saturationLabel, reverbLabel, delayLabel, outputLabel;
