@@ -11,7 +11,7 @@ private:
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     void setupSlider(juce::Slider&, juce::Label&, const juce::String&);
     NIQSTARCHAINAIProcessor& processor;
-    juce::Label title, subtitle;
+    juce::Label title, subtitle, brand;
     juce::Slider input, hpf, loweq, presence, threshold, ratio, saturation, reverb, delay, output;
     juce::Label inputLabel, hpfLabel, loweqLabel, presenceLabel, thresholdLabel, ratioLabel,
                 saturationLabel, reverbLabel, delayLabel, outputLabel;
