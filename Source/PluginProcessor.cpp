@@ -163,7 +163,8 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
         const bool isReverb = pluginName.contains("reverb") || pluginName.contains("verb");
         const bool isDelay = pluginName.contains("delay") || pluginName.contains("echo");
         const bool isTune = pluginName.contains("tune") || pluginName.contains("pitch") ||
-                            pluginName.contains("melodyne");
+                            pluginName.contains("melodyne") || pluginName.contains("graillon") ||
+                            pluginName.contains("antares") || pluginName.contains("revoice");
         const bool isSaturation = pluginName.contains("satur") || pluginName.contains("exciter") ||
                                   pluginName.contains("tape");
 
@@ -199,7 +200,8 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 value = urban ? 0.55f : (cumbia ? 0.42f : (christian ? 0.48f : 0.38f)); shouldSet = true;
             } else if ((parameterName.contains("reduction") || parameterName.contains("amount")) && isDeEsser) {
                 value = urban ? 0.36f : (cumbia ? 0.30f : 0.24f); shouldSet = true;
-            } else if ((parameterName.contains("speed") || parameterName.contains("retune")) && isTune) {
+            } else if ((parameterName.contains("speed") || parameterName.contains("retune") ||
+                        parameterName.contains("tuning speed") || parameterName.contains("correction speed")) && isTune) {
                 value = urban ? 0.12f : (cumbia ? 0.30f : (christian ? 0.42f : 0.55f));
                 shouldSet = true;
             } else if (parameterName.contains("human") && isTune) {
