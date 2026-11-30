@@ -303,6 +303,88 @@ bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
     return true;
 }
 
+
+juce::String NIQSTARCHAINAIProcessor::applyExternalChainTweak(const juce::String& rawRequest) {
+    const auto request = rawRequest.toLowerCase();
+    const bool moreSpace = request.contains("mas reverb") || request.contains("más reverb") ||
+                           request.contains("mas espacio") || request.contains("más espacio");
+    const bool lessSpace = request.contains("menos reverb") || request.contains("seca") ||
+                           request.contains("sin reverb");
+    const bool moreDelay = request.contains("mas delay") || request.contains("más delay") ||
+                           request.contains("mas eco") || request.contains("más eco");
+    const bool lessDelay = request.contains("menos delay") || request.contains("menos eco");
+    const bool brighter = request.contains("mas brillante") || request.contains("más brillante") ||
+                          request.contains("mas presencia") || request.contains("más presencia");
+    const bool warmer = request.contains("mas cuerpo") || request.contains("más cuerpo") ||
+                        request.contains("mas calida") || request.contains("más cálida");
+    const bool moreCompression = request.contains("mas compresion") || request.contains("más compresión") ||
+                                 request.contains("controla picos") || request.contains("voz pareja");
+    const bool moreSaturation = request.contains("saturacion") || request.contains("saturación") ||
+                                request.contains("mas calida") || request.contains("más cálida");
+    const bool any = moreSpace || lessSpace || moreDelay || lessDelay || brighter ||
+                     warmer || moreCompression || moreSaturation;
+    if (!any) return "No se detectó un ajuste directo para los VST3 cargados.";
+
+    const juce::ScopedLock lock(externalPluginLock);
+    int changed = 0;
+    juce::StringArray touched;
+    for (auto& plugin : externalPlugins) {
+        if (plugin == nullptr) continue;
+        const auto identity = (plugin->getName() + " " +
+            plugin->getPluginDescription().category).toLowerCase();
+        const bool isReverb = identity.contains("reverb") || identity.contains("verb") ||
+                              identity.contains("room") || identity.contains("plate");
+        const bool isDelay = identity.contains("delay") || identity.contains("echo") ||
+                             identity.contains("tap");
+        const bool isCompressor = identity.contains("compress") || identity.contains("1176") ||
+                                  identity.contains("la-2a") || identity.contains("vocal rider");
+        const bool isEq = identity.contains("equal") || identity.contains("pro-q") ||
+                          identity.contains("channel eq") || identity.contains("filter");
+        const bool isSaturator = identity.contains("satur") || identity.contains("exciter") ||
+                                 identity.contains("tape") || identity.contains("distort");
+
+        for (int i = 0; i < plugin->getParameters().size(); ++i) {
+            auto* parameter = plugin->getParameters()[i];
+            if (parameter == nullptr || !parameter->isAutomatable()) continue;
+            const auto name = parameter->getName(64).toLowerCase();
+            float delta = 0.0f;
+            bool apply = false;
+            if ((moreSpace || lessSpace) && isReverb &&
+                (name.contains("mix") || name.contains("wet"))) {
+                delta = moreSpace ? 0.12f : -0.15f; apply = true;
+            } else if ((moreDelay || lessDelay) && isDelay &&
+                       (name.contains("mix") || name.contains("wet"))) {
+                delta = moreDelay ? 0.10f : -0.12f; apply = true;
+            } else if (brighter && isEq &&
+                       (name.contains("high") || name.contains("treble") ||
+                        name.contains("presence") || name.contains("air"))) {
+                delta = 0.07f; apply = true;
+            } else if (warmer && isEq &&
+                       (name.contains("low") || name.contains("bass") ||
+                        name.contains("body") || name.contains("warm"))) {
+                delta = 0.06f; apply = true;
+            } else if (moreCompression && isCompressor &&
+                       (name.contains("threshold") || name.contains("ratio"))) {
+                delta = name.contains("threshold") ? -0.07f : 0.07f; apply = true;
+            } else if (moreSaturation && isSaturator &&
+                       (name.contains("drive") || name.contains("amount") ||
+                        name.contains("saturation"))) {
+                delta = 0.05f; apply = true;
+            }
+            if (apply) {
+                const float next = juce::jlimit(0.0f, 1.0f, parameter->getValue() + delta);
+                parameter->setValueNotifyingHost(next);
+                ++changed;
+                if (!touched.contains(plugin->getName())) touched.add(plugin->getName());
+            }
+        }
+    }
+    if (changed == 0)
+        return "No encontré controles compatibles en los VST3 cargados para esa orden. Abre el plugin y ajusta su interfaz.";
+    return "Ajuste aplicado a " + juce::String(changed) + " control(es) de: " +
+           touched.joinIntoString(", ") + ". Revisa el resultado al escuchar.";
+}
+
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
     return new NIQSTARCHAINAIEditor(*this);
 }
