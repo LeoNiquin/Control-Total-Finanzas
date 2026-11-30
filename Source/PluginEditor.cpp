@@ -211,6 +211,8 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
     addAndMakeVisible(aiStatus);
+    // Solo el primer uso (sin cache) realiza el escaneo inicial; queda guardado en disco.
+    if (knownPlugins.getTypes().isEmpty()) scanInstalledPlugins();
 }
 
 
