@@ -160,8 +160,6 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                           pluginName.contains("renaissance eq");
         const bool isDeEsser = pluginName.contains("de-ess") || pluginName.contains("deess") ||
                                pluginName.contains("sibil");
-        const bool isReverb = pluginName.contains("reverb") || pluginName.contains("verb");
-        const bool isDelay = pluginName.contains("delay") || pluginName.contains("echo");
         const bool isTune = pluginName.contains("tune") || pluginName.contains("pitch") ||
                             pluginName.contains("melodyne") || pluginName.contains("graillon") ||
                             pluginName.contains("antares") || pluginName.contains("revoice");
@@ -184,13 +182,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
             const bool acoustic = presetId == 2 || presetId == 5 || presetId == 10;
             const bool cumbia = presetId == 6 || presetId == 11;
             const bool christian = presetId >= 12;
-            const float reverbMix = urban ? 0.12f : (cumbia ? 0.18f : (christian ? 0.27f : (acoustic ? 0.30f : 0.22f)));
-            const float delayMix = urban ? 0.24f : (cumbia ? 0.18f : (christian ? 0.12f : (acoustic ? 0.08f : 0.16f)));
-            if (parameterName.contains("mix") || parameterName == "wet" || parameterName.contains("wet level")) {
-                value = isReverb ? reverbMix : (isDelay ? delayMix : 0.12f); shouldSet = true;
-            } else if (parameterName.contains("dry") && (isReverb || isDelay)) {
-                value = isReverb ? 1.0f - reverbMix : 1.0f - delayMix; shouldSet = true;
-            } else if (parameterName.contains("threshold") && isCompressor) {
+            if (parameterName.contains("threshold") && isCompressor) {
                 value = urban ? 0.66f : (cumbia ? 0.56f : (christian ? 0.50f : 0.54f)); shouldSet = true;
             } else if (parameterName.contains("ratio") && isCompressor) {
                 value = urban ? 0.42f : (cumbia ? 0.34f : (christian ? 0.28f : 0.24f)); shouldSet = true;
@@ -206,10 +198,6 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 shouldSet = true;
             } else if (parameterName.contains("human") && isTune) {
                 value = urban ? 0.22f : (christian ? 0.68f : 0.58f); shouldSet = true;
-            } else if (parameterName.contains("feedback") && isDelay) {
-                value = urban ? 0.34f : (cumbia ? 0.28f : 0.18f); shouldSet = true;
-            } else if (parameterName.contains("size") && isReverb) {
-                value = christian ? 0.68f : (acoustic ? 0.58f : (urban ? 0.30f : 0.46f)); shouldSet = true;
             } else if ((parameterName.contains("drive") || parameterName.contains("amount")) && isSaturation) {
                 value = urban ? 0.28f : (cumbia ? 0.22f : 0.12f); shouldSet = true;
             }
