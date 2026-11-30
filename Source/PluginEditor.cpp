@@ -726,96 +726,96 @@ void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label,
 }
 
 void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
-    const float w = (float) getWidth(), h = (float) getHeight();
-    const juce::Colour bg(7, 12, 19), panel(17, 27, 39), panel2(23, 36, 50);
-    const juce::Colour cyan(0, 225, 196), muted(139, 162, 178), white(235, 244, 249);
+    const float w = (float)getWidth(), h = (float)getHeight();
+    const juce::Colour bg(7, 12, 19), panel(16, 27, 40), muted(145, 166, 181);
+    const juce::Colour cyan(0, 225, 196), white(238, 246, 250);
+    const juce::Colour bayColours[] = {
+        juce::Colour(0, 190, 180), juce::Colour(91, 145, 255),
+        juce::Colour(224, 157, 65), juce::Colour(174, 112, 224)
+    };
+    const juce::String bayNames[] = {
+        "01  AFINACION", "02  TONO Y EQ", "03  DINAMICA", "04  COLOR VOCAL"
+    };
     g.fillAll(bg);
-    juce::ColourGradient base(juce::Colour(25, 39, 54), 0, 0, bg, 0, h, false);
-    g.setGradientFill(base);
+    juce::ColourGradient background(juce::Colour(29, 44, 60), 0, 0, bg, 0, h, false);
+    g.setGradientFill(background);
     g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(5), 18.0f);
 
-    // Header: clean studio-console hierarchy.
     auto header = juce::Rectangle<float>(18, 14, w - 36, 72);
-    juce::ColourGradient hg(juce::Colour(42, 61, 78), 0, 14, juce::Colour(13, 22, 33), 0, 86, false);
+    juce::ColourGradient hg(juce::Colour(43, 62, 80), 0, 14, juce::Colour(12, 21, 32), 0, 86, false);
     g.setGradientFill(hg); g.fillRoundedRectangle(header, 12);
-    g.setColour(juce::Colour(104, 139, 158).withAlpha(.65f)); g.drawRoundedRectangle(header, 12, 1.0f);
+    g.setColour(juce::Colour(105, 142, 162).withAlpha(.65f)); g.drawRoundedRectangle(header, 12, 1);
     g.setColour(cyan); g.fillRoundedRectangle(juce::Rectangle<float>(29, 25, 4, 48), 2);
     auto brandPlate = juce::Rectangle<float>(w - 256, 29, 220, 40);
     g.setColour(juce::Colour(5, 14, 22)); g.fillRoundedRectangle(brandPlate, 8);
     g.setColour(cyan.withAlpha(.5f)); g.drawRoundedRectangle(brandPlate, 8, 1);
 
-    // Preset/control deck.
-    auto deck = juce::Rectangle<float>(18, 98, w - 36, 94);
-    juce::ColourGradient dg(juce::Colour(31, 48, 64), 0, 98, panel, 0, 192, false);
-    g.setGradientFill(dg); g.fillRoundedRectangle(deck, 11);
-    g.setColour(juce::Colour(91, 126, 147).withAlpha(.55f)); g.drawRoundedRectangle(deck, 11, 1);
+    auto objective = juce::Rectangle<float>(18, 98, w - 36, 94);
+    juce::ColourGradient og(juce::Colour(31, 48, 64), 0, 98, panel, 0, 192, false);
+    g.setGradientFill(og); g.fillRoundedRectangle(objective, 11);
+    g.setColour(juce::Colour(91, 126, 147).withAlpha(.55f)); g.drawRoundedRectangle(objective, 11, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(11, juce::Font::bold)));
-    g.drawText("01  OBJETIVO DE PRODUCCION", 32, 104, 300, 18, juce::Justification::centredLeft);
+    g.drawText("TU OBJETIVO DE PRODUCCION", 32, 104, 330, 18, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("Selecciona el caracter vocal; NIQ prepara el plan y la cadena con tus VST3.", 32, 171, 650, 13, juce::Justification::centredLeft);
+    g.drawText("Describe el sonido que buscas. NIQ organiza el tratamiento y utiliza tus VST3 instalados.", 32, 171, 760, 13, juce::Justification::centredLeft);
 
-    // Input meter deck.
     auto meter = juce::Rectangle<float>(18, 204, w - 36, 58);
     g.setColour(panel); g.fillRoundedRectangle(meter, 10);
-    g.setColour(juce::Colour(0, 190, 174).withAlpha(.4f)); g.drawRoundedRectangle(meter, 10, 1);
+    g.setColour(cyan.withAlpha(.4f)); g.drawRoundedRectangle(meter, 10, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(10, juce::Font::bold)));
-    g.drawText("02  DIAGNOSTICO DE SEÑAL", 32, 211, 260, 15, juce::Justification::centredLeft);
+    g.drawText("DIAGNOSTICO DE ENTRADA", 32, 211, 280, 15, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("MEDICION EN TIEMPO REAL", (int)w - 245, 211, 205, 15, juce::Justification::centredRight);
+    g.drawText("MEDICION RMS / PICO EN TIEMPO REAL", (int)w - 300, 211, 260, 15, juce::Justification::centredRight);
     const float level = juce::jlimit(0.0f, 1.0f, (processor.getInputPeakDb() + 60.0f) / 60.0f);
     auto track = juce::Rectangle<float>(32, 249, w - 64, 6);
     g.setColour(juce::Colour(5, 13, 21)); g.fillRoundedRectangle(track, 4);
     juce::ColourGradient mg(cyan, 32, 0, juce::Colour(0, 115, 139), w - 32, 0, false);
     g.setGradientFill(mg);
     if (level > .001f) g.fillRoundedRectangle(juce::Rectangle<float>(32, 249, (w - 64) * level, 6), 3);
-    g.setColour(juce::Colour(255, 105, 85).withAlpha(.9f));
-    if (processor.getInputPeakDb() > -3.0f) g.fillEllipse(20, 214, 7, 7);
 
-    // Ten-slot insert rack.
-    auto rack = juce::Rectangle<float>(18, 274, w - 36, h - 424);
-    juce::ColourGradient rg(juce::Colour(29, 45, 60), 0, 274, juce::Colour(9, 16, 25), 0, h - 150, false);
-    g.setGradientFill(rg); g.fillRoundedRectangle(rack, 12);
-    g.setColour(juce::Colour(102, 137, 158).withAlpha(.62f)); g.drawRoundedRectangle(rack, 12, 1);
-    g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(13, juce::Font::bold)));
-    g.drawText("03  CADENA DE TRATAMIENTO | MODULOS VST3", 32, 281, 470, 20, juce::Justification::centredLeft);
-    g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9, juce::Font::bold)));
-    g.drawText("SIGNAL FLOW  1  →  10", (int)w - 245, 284, 205, 16, juce::Justification::centredRight);
-    g.setColour(juce::Colour(111, 143, 160));
-    g.drawText("PLUGIN", 105, 311, 360, 13, juce::Justification::centredLeft);
-    g.drawText("POWER", (int)w - 438, 311, 80, 13, juce::Justification::centred);
-    g.drawText("GUI", (int)w - 333, 311, 80, 13, juce::Justification::centred);
-    g.drawText("MOVE", (int)w - 214, 311, 105, 13, juce::Justification::centred);
-    for (int i = 0; i < rackSlots; ++i) {
-        const float y = 329.0f + (float)i * 40.0f;
-        auto row = juce::Rectangle<float>(29, y, w - 58, 35);
-        juce::Colour rowFill = (i % 2 == 0) ? juce::Colour(30, 47, 63) : juce::Colour(24, 39, 53);
-        juce::ColourGradient slotGrad(rowFill.brighter(.12f), 0, y, rowFill.darker(.35f), 0, y + 35, false);
-        g.setGradientFill(slotGrad); g.fillRoundedRectangle(row, 7);
-        g.setColour(juce::Colour(105, 139, 158).withAlpha(.38f)); g.drawRoundedRectangle(row, 7, .8f);
-        g.setColour(cyan.withAlpha(.9f)); g.fillRoundedRectangle(juce::Rectangle<float>(32, y + 5, 3, 25), 1.5f);
-        auto number = juce::Rectangle<float>(42, y + 5, 48, 25);
-        g.setColour(juce::Colour(5, 14, 22)); g.fillRoundedRectangle(number, 5);
-        g.setColour(cyan.withAlpha(.45f)); g.drawRoundedRectangle(number, 5, .8f);
-        g.setColour(white); g.setFont(juce::Font(juce::FontOptions(10, juce::Font::bold)));
-        g.drawText("INSERT " + juce::String(i + 1).paddedLeft('0', 2), 42, (int)y + 5, 48, 25, juce::Justification::centred);
-        g.setColour(juce::Colour(0, 210, 190).withAlpha(.18f));
-        g.drawVerticalLine((int)w - 448, y + 4, y + 31);
-        g.drawVerticalLine((int)w - 342, y + 4, y + 31);
+    const float gap = 12.0f;
+    const float bayW = (w - 36.0f - gap * 3.0f) / 4.0f;
+    const float bayY = 274.0f, bayH = h - 424.0f;
+    for (int b = 0; b < 4; ++b) {
+        const float x = 18.0f + b * (bayW + gap);
+        auto bay = juce::Rectangle<float>(x, bayY, bayW, bayH);
+        juce::ColourGradient bgBay(bayColours[b].withAlpha(.19f), x, bayY,
+                                   panel.withAlpha(.98f), x, bayY + bayH, false);
+        g.setGradientFill(bgBay); g.fillRoundedRectangle(bay, 11);
+        g.setColour(bayColours[b].withAlpha(.75f)); g.drawRoundedRectangle(bay, 11, 1.2f);
+        g.setColour(bayColours[b]); g.fillRoundedRectangle(juce::Rectangle<float>(x + 12, bayY + 12, 4, 25), 2);
+        g.setColour(white); g.setFont(juce::Font(juce::FontOptions(12, juce::Font::bold)));
+        g.drawText(bayNames[b], (int)x + 25, (int)bayY + 12, (int)bayW - 38, 24, juce::Justification::centredLeft);
+        g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(8)));
+        const juce::String descriptions[] = {
+            "Correccion de afinacion", "Limpieza y presencia",
+            "Control de picos y nivel", "Saturacion y caracter"
+        };
+        g.drawText(descriptions[b], (int)x + 14, (int)bayY + 42, (int)bayW - 28, 18, juce::Justification::centredLeft);
+        g.setColour(bayColours[b].withAlpha(.35f));
+        g.drawHorizontalLine((int)bayY + 68, x + 12, x + bayW - 12);
+        const int counts[] = {2, 3, 3, 2};
+        g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(8, juce::Font::bold)));
+        g.drawText(juce::String(counts[b]) + " ESPACIOS VST3", (int)x + 14, (int)bayY + (int)bayH - 25,
+                   (int)bayW - 28, 14, juce::Justification::centredLeft);
     }
 
-    // Assistant dock.
     auto dock = juce::Rectangle<float>(18, h - 139, w - 36, 119);
-    juce::ColourGradient ad(juce::Colour(30, 50, 66), 0, h - 139, juce::Colour(8, 16, 25), 0, h - 20, false);
-    g.setGradientFill(ad); g.fillRoundedRectangle(dock, 12);
+    juce::ColourGradient dockGrad(juce::Colour(30, 50, 66), 0, h - 139, juce::Colour(8, 16, 25), 0, h - 20, false);
+    g.setGradientFill(dockGrad); g.fillRoundedRectangle(dock, 12);
     g.setColour(cyan.withAlpha(.58f)); g.drawRoundedRectangle(dock, 12, 1);
     g.setColour(cyan); g.setFont(juce::Font(juce::FontOptions(11, juce::Font::bold)));
-    g.drawText("04  INGENIERO NIQ | INDICA QUE NECESITA TU VOZ", 32, (int)h - 133, 600, 18, juce::Justification::centredLeft);
+    g.drawText("NIQ  |  ASISTENTE DE PRODUCCION VOCAL", 32, (int)h - 133, 600, 18, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
-    g.drawText("Motor local por reglas y parametros VST3; no requiere API ni conexion.", 32, (int)h - 29, 600, 13, juce::Justification::centredLeft);
+    g.drawText("Cadena seca de inserts. Reverb y Delay se trabajan por envios.", 32, (int)h - 29, 620, 13, juce::Justification::centredLeft);
 }
 
 void NIQSTARCHAINAIEditor::resized() {
     const int w = getWidth(), h = getHeight();
+    title.setBounds(48, 20, 520, 36);
+    subtitle.setBounds(50, 57, 560, 17);
+    brand.setBounds(w - 250, 37, 210, 22);
+
     presetLabel.setBounds(34, 119, 100, 24);
     presetBox.setBounds(142, 115, w - 178, 31);
     scanButton.setBounds(34, 150, 136, 25);
@@ -823,24 +823,29 @@ void NIQSTARCHAINAIEditor::resized() {
     saveChainButton.setBounds(302, 150, 138, 25);
     loadChainButton.setBounds(447, 150, 132, 25);
     inputMeter.setBounds(32, 226, w - 64, 18);
-    const int rackY = 333, rowH = 40;
-    for (int i = 0; i < rackSlots; ++i) {
-        const int y = rackY + i * rowH;
-        rackSelectors[(size_t)i].setBounds(102, y, w - 560, 27);
-        rackBypass[(size_t)i].setBounds(w - 438, y, 80, 27);
-        rackOpen[(size_t)i].setBounds(w - 333, y, 80, 27);
-        rackUp[(size_t)i].setBounds(w - 222, y, 48, 27);
-        rackDown[(size_t)i].setBounds(w - 164, y, 48, 27);
+
+    const int groupStarts[] = {0, 2, 5, 8};
+    const int groupCounts[] = {2, 3, 3, 2};
+    const int gap = 12;
+    const int bayW = (w - 36 - gap * 3) / 4;
+    for (int group = 0; group < 4; ++group) {
+        const int x = 18 + group * (bayW + gap) + 10;
+        const int innerW = bayW - 20;
+        for (int local = 0; local < groupCounts[group]; ++local) {
+            const int slot = groupStarts[group] + local;
+            const int y = 356 + local * 112;
+            rackSelectors[(size_t)slot].setBounds(x, y, innerW - 2, 25);
+            rackBypass[(size_t)slot].setBounds(x, y + 31, 58, 23);
+            rackOpen[(size_t)slot].setBounds(x + 62, y + 31, 55, 23);
+            rackUp[(size_t)slot].setBounds(x + innerW - 46, y + 31, 21, 23);
+            rackDown[(size_t)slot].setBounds(x + innerW - 22, y + 31, 21, 23);
+        }
     }
     autoMixButton.setBounds(32, h - 103, 130, 29);
     aiPrompt.setBounds(174, h - 103, w - 510, 29);
     aiSend.setBounds(w - 324, h - 103, 112, 29);
     aiStatus.setBounds(32, h - 70, w - 64, 25);
-    title.setBounds(48, 20, 520, 36);
-    subtitle.setBounds(50, 57, 560, 17);
-    brand.setBounds(w - 250, 37, 210, 22);
 }
-
 void NIQSTARCHAINAIEditor::timerCallback() {
     const float rms = processor.getInputRmsDb();
     const float peak = processor.getInputPeakDb();
