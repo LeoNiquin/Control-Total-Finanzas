@@ -175,7 +175,8 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     juce::StringArray loadedNames;
     juce::StringArray errors;
 
-    for (int descriptionIndex = 0; descriptionIndex < descriptions.size(); ++descriptionIndex) {\n        const auto& description = descriptions.getReference(descriptionIndex);
+    for (int descriptionIndex = 0; descriptionIndex < descriptions.size(); ++descriptionIndex) {
+        const auto& description = descriptions.getReference(descriptionIndex);
         juce::String error;
         auto instance = externalFormatManager.createPluginInstance(
             description, currentSampleRate, currentBlockSize, error);
