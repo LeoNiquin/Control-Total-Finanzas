@@ -25,6 +25,7 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
+    juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
 private:
@@ -43,6 +44,10 @@ private:
     juce::AudioBuffer<float> delayBuffer;
     int delayWritePosition = 0;
     double currentSampleRate = 44100.0;
+    int currentBlockSize = 512;
+    juce::AudioPluginFormatManager externalFormatManager;
+    juce::CriticalSection externalPluginLock;
+    std::vector<std::unique_ptr<juce::AudioPluginInstance>> externalPlugins;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NIQSTARCHAINAIProcessor)
 };
