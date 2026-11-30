@@ -31,8 +31,8 @@ public:
     juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId,
                                          const juce::Array<bool>& enabled = {}, const juce::Array<juce::String>& pluginStates = {});
     juce::String getExternalPluginStateBase64(int slot);
-    juce::Array<juce::PluginDescription> getExternalPluginDescriptions() const;
-    bool getExternalPluginEnabled(int slot) const;
+    juce::Array<juce::PluginDescription> getExternalPluginDescriptions();
+    bool getExternalPluginEnabled(int slot);
     bool openExternalPluginEditor(int slot);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
