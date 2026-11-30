@@ -317,7 +317,6 @@ void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) {
             const auto description = externalPlugins[i]->getPluginDescription();
             auto* node = savedChain->createNewChildElement("PLUGIN");
             auto descriptionXml = description.createXml();
-            descriptionXml->setTagName("DESCRIPTION");
             node->addChildElement(descriptionXml.release());
             node->setAttribute("enabled", i >= externalPluginEnabled.size() ? true : externalPluginEnabled[i]);
             juce::MemoryBlock pluginState;
@@ -344,7 +343,7 @@ void NIQSTARCHAINAIProcessor::setStateInformation(const void* data, int size) {
         for (auto* node = savedChain->getFirstChildElement(); node != nullptr; node = node->getNextElement()) {
             if (!node->hasTagName("PLUGIN")) continue;
             juce::PluginDescription description;
-            auto* descriptionXml = node->getChildByName("DESCRIPTION");
+            auto* descriptionXml = node->getChildByName("PLUGIN");
             if (descriptionXml == nullptr || !description.loadFromXml(*descriptionXml))
                 continue;
             descriptions.add(description);
