@@ -28,6 +28,8 @@ public:
     juce::AudioProcessorValueTreeState parameters;
     float getInputRmsDb() const noexcept { return inputRmsDb.load(); }
     float getInputPeakDb() const noexcept { return inputPeakDb.load(); }
+    float getInputClipPercent() const noexcept { return inputClipPercent.load(); }
+    float getInputCrestFactorDb() const noexcept { return inputCrestFactorDb.load(); }
     juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId,
                                          const juce::Array<bool>& enabled = {}, const juce::Array<juce::String>& pluginStates = {});
     juce::String getExternalPluginStateBase64(int slot);
@@ -61,6 +63,8 @@ private:
     std::array<std::unique_ptr<juce::DocumentWindow>, 10> pluginEditorWindows;
     std::atomic<float> inputRmsDb { -60.0f };
     std::atomic<float> inputPeakDb { -60.0f };
+    std::atomic<float> inputClipPercent { 0.0f };
+    std::atomic<float> inputCrestFactorDb { 0.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NIQSTARCHAINAIProcessor)
 };
