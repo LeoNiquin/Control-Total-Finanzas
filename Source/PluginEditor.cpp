@@ -475,8 +475,8 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
     aiStatus.setText("Cargando " + juce::String(selected.size()) + " VST3 en la cadena...", juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
-    juce::Thread::launch([safeThis, processorPtr, selected]() {
-        const auto result = processorPtr->loadExternalPluginChain(selected);
+    juce::Thread::launch([safeThis, processorPtr, selected, presetId]() {
+        const auto result = processorPtr->loadExternalPluginChain(selected, presetId);
         juce::MessageManager::callAsync([safeThis, result]() {
             if (safeThis != nullptr) {
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
