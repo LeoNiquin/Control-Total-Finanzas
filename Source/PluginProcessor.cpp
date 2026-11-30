@@ -262,7 +262,7 @@ juce::String NIQSTARCHAINAIProcessor::getExternalPluginStateBase64(int slot) {
     return state.toBase64Encoding();
 }
 
-juce::Array<juce::PluginDescription> NIQSTARCHAINAIProcessor::getExternalPluginDescriptions() const {
+juce::Array<juce::PluginDescription> NIQSTARCHAINAIProcessor::getExternalPluginDescriptions() {
     juce::Array<juce::PluginDescription> descriptions;
     const juce::ScopedLock lock(externalPluginLock);
     for (const auto& plugin : externalPlugins)
@@ -271,7 +271,7 @@ juce::Array<juce::PluginDescription> NIQSTARCHAINAIProcessor::getExternalPluginD
     return descriptions;
 }
 
-bool NIQSTARCHAINAIProcessor::getExternalPluginEnabled(int slot) const {
+bool NIQSTARCHAINAIProcessor::getExternalPluginEnabled(int slot) {
     const juce::ScopedLock lock(externalPluginLock);
     return slot >= 0 && (size_t) slot < externalPluginEnabled.size()
         ? externalPluginEnabled[(size_t) slot] : false;
