@@ -21,6 +21,8 @@ private:
     void populateRack(const juce::Array<juce::PluginDescription>& descriptions);
     void rebuildRack();
     void moveRackSlot(int from, int to);
+    void saveChainPreset();
+    void loadChainPreset();
     bool updatingRack = false;
     static constexpr int rackSlots = 10;
     std::array<juce::ComboBox, rackSlots> rackSelectors;
@@ -35,6 +37,8 @@ private:
     void runAutoMix();
     juce::TextButton scanButton { "ESCANEAR VST3" };
     juce::TextButton inventoryButton { "VER PLUGINS" };
+    juce::TextButton saveChainButton { "GUARDAR CADENA" };
+    juce::TextButton loadChainButton { "CARGAR CADENA" };
     juce::TextEditor pluginInventory;
     juce::KnownPluginList knownPlugins;
     juce::Slider input, hpf, loweq, presence, threshold, ratio, saturation, reverb, delay, output;
