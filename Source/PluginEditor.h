@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include "PluginProcessor.h"
 
 class NIQSTARCHAINAIEditor : public juce::AudioProcessorEditor {
