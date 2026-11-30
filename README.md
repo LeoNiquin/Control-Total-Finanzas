@@ -11,14 +11,16 @@ Plugin VST3/Standalone de procesamiento vocal de DOBLE N RECORDS.
 
 1. Descarga una compilación de Windows de llama.cpp desde [llama.cpp Releases](https://github.com/ggml-org/llama.cpp/releases).
 2. Descarga un modelo conversacional en formato GGUF desde un proveedor confiable. Un modelo cuantizado Q4 suele ocupar menos espacio que uno de precisión completa.
-3. Descomprime llama.cpp y ubica `llama-server.exe`.
-4. Abre CMD en la carpeta donde está `llama-server.exe` y ejecuta:
+3. Crea estas carpetas dentro de `%APPDATA%\\NIQ STAR CHAIN AI\\`:
+   - `runtime` — coloca aquí `llama-server.exe` y las DLL que vienen con él.
+   - `models` — coloca aquí tu archivo `.gguf`.
+4. Ejecuta `Start-NIQ-Local-AI.bat` desde el repositorio. El script busca el primer modelo GGUF y arranca el servidor local. También puedes iniciarlo manualmente con CMD:
 
 ```bat
 llama-server.exe -m "C:\ruta\a\tu-modelo.gguf" --host 127.0.0.1 --port 8080 --ctx-size 4096
 ```
 
-5. Deja abierta esa ventana mientras uses el modo IA LOCAL en NIQ STAR CHAIN AI.
+5. Deja abierta la ventana del servidor mientras uses el modo IA LOCAL en NIQ STAR CHAIN AI.
 
 El plugin envía las instrucciones a llama.cpp y aplica los valores recibidos a sus controles internos. El motor local y el archivo GGUF son componentes separados; esta versión del plugin no los instala ni descarga automáticamente.
 
