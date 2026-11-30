@@ -124,11 +124,12 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     // External VST3 effects run after the built-in vocal processing.
     // A try-lock keeps the audio thread real-time safe while a new chain is being loaded.
     {
+        juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
         if (pluginGuard.isLocked()) {
             for (auto& plugin : externalPlugins) {
                 if (plugin != nullptr)
-                    plugin->processBlock(buffer, getPlayHead() ? juce::MidiBuffer{} : juce::MidiBuffer{});
+                    plugin->processBlock(buffer, emptyMidi);
             }
         }
     }
@@ -155,15 +156,16 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
         newChain.push_back(std::move(instance));
     }
 
+    const int loadedCount = (int) loadedNames.size();
     {
         const juce::ScopedLock lock(externalPluginLock);
         externalPlugins.swap(newChain);
     }
 
-    if (loadedNames.isEmpty())
+    if (loadedCount == 0)
         return "No se pudo cargar ningun VST3 compatible.";
-    return "CADENA VST3 CARGADA (" + juce::String((int) newChain.size()) +
-           " anterior(es) liberado(s)): " + loadedNames.joinIntoString(" -> ");
+    return "CADENA VST3 CARGADA (" + juce::String(loadedCount) +
+           " plugin(s)): " + loadedNames.joinIntoString(" -> ");
 }
 
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
