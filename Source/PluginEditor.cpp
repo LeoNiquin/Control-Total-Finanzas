@@ -656,50 +656,64 @@ void NIQSTARCHAINAIEditor::syncRackPluginIndices() {
 }
 
 void NIQSTARCHAINAIEditor::rebuildRack() {
+    if (rackBuildPending)
+        return;
+
     juce::Array<juce::PluginDescription> selected;
     juce::Array<bool> enabled;
-    juce::Array<juce::String> states;
+    juce::Array<juce::String> identifiers;
+    juce::Array<int> oldIndices;
     const auto available = knownPlugins.getTypes();
 
-    // Capturar el estado de cada modulo antes de reconstruir la cadena.
-    juce::Array<juce::String> oldIdentifiers;
-    juce::Array<juce::String> oldStates;
-    for (int slot = 0; slot < rackSlots; ++slot) {
-        const int oldIndex = rackPluginIndices[(size_t) slot];
-        const int oldId = rackSelectors[(size_t) slot].getSelectedId();
-        if (oldIndex < 0 || oldId <= 1 || oldId - 2 >= available.size()) continue;
-        oldIdentifiers.add(available.getReference(oldId - 2).fileOrIdentifier);
-        oldStates.add(processor.getExternalPluginStateBase64(oldIndex));
-    }
-
+    // Capturar solo datos ligeros de la interfaz. Leer estados VST3 puede ser
+    // costoso y se hace en el worker, nunca en el hilo de la ventana.
     rackPluginIndices.fill(-1);
     for (int slot = 0; slot < rackSlots; ++slot) {
+        const int oldIndex = rackPluginIndices[(size_t) slot];
         const int itemId = rackSelectors[(size_t) slot].getSelectedId();
-        if (itemId <= 1 || itemId - 2 >= available.size()) continue;
+        if (itemId <= 1 || itemId - 2 >= available.size())
+            continue;
+
         const auto& description = available.getReference(itemId - 2);
-        rackPluginIndices[(size_t) slot] = selected.size();
         selected.add(description);
+        identifiers.add(description.fileOrIdentifier);
+        oldIndices.add(oldIndex);
         enabled.add(rackBypass[(size_t) slot].getToggleState());
-        juce::String savedState;
-        for (int old = 0; old < oldIdentifiers.size(); ++old)
-            if (oldIdentifiers[old] == description.fileOrIdentifier) {
-                savedState = oldStates[old];
-                break;
-            }
-        states.add(savedState);
     }
+
     const int presetId = juce::jmax(2, presetBox.getSelectedId());
-    aiStatus.setText("Actualizando rack de plugins...", juce::dontSendNotification);
-    scanButton.setEnabled(false);
+    rackBuildPending = true;
+    aiStatus.setText("Preparando plugin en segundo plano; la interfaz seguirá disponible...", juce::dontSendNotification);
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        rackSelectors[(size_t) slot].setEnabled(false);
+        rackBypass[(size_t) slot].setEnabled(false);
+    }
+
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
-    juce::Thread::launch([safeThis, processorPtr, selected, enabled, states, presetId]() {
+    juce::Thread::launch([safeThis, processorPtr, selected, enabled, identifiers, oldIndices, presetId]() {
+        juce::Array<juce::String> states;
+        for (int i = 0; i < selected.size(); ++i) {
+            juce::String state;
+            for (int old = 0; old < identifiers.size(); ++old) {
+                if (oldIndices[old] >= 0 && identifiers[old] == selected.getReference(i).fileOrIdentifier) {
+                    state = processorPtr->getExternalPluginStateBase64(oldIndices[old]);
+                    break;
+                }
+            }
+            states.add(state);
+        }
+
         const auto result = processorPtr->loadExternalPluginChain(selected, presetId, enabled, states);
         juce::MessageManager::callAsync([safeThis, result]() {
             if (safeThis != nullptr) {
+                safeThis->rackBuildPending = false;
                 safeThis->syncRackPluginIndices();
+                for (int slot = 0; slot < safeThis->rackSlots; ++slot) {
+                    safeThis->rackSelectors[(size_t) slot].setEnabled(true);
+                    safeThis->rackBypass[(size_t) slot].setEnabled(true);
+                }
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
-                safeThis->scanButton.setEnabled(true);
             }
         });
     });
