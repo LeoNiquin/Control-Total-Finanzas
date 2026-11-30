@@ -52,7 +52,7 @@ NIQMetalKnobLookAndFeel& niqMetalLook() { static NIQMetalKnobLookAndFeel look; r
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1120, 940);
+    setSize(1120, 1020);
     startTimerHz(12);
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
@@ -664,16 +664,39 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0, 210, 190).withAlpha(0.28f));
     g.drawLine(28.0f, 280.0f, (float) getWidth() - 28.0f, 280.0f, 1.0f);
 
-    // Zona de exploracion de plugins.
+    // Rack VST3 ampliado: diez modulos independientes con aspecto de hardware.
     const auto rack = juce::Rectangle<float>(18.0f, 466.0f,
-        (float) getWidth() - 36.0f, 236.0f);
-    g.setColour(juce::Colour(19, 29, 43));
-    g.fillRoundedRectangle(rack, 11.0f);
-    g.setColour(juce::Colour(75, 105, 125).withAlpha(0.45f));
-    g.drawRoundedRectangle(rack, 11.0f, 1.0f);
+        (float) getWidth() - 36.0f, 406.0f);
+    juce::ColourGradient rackFace(juce::Colour(25, 39, 55), 0.0f, 466.0f,
+                                  juce::Colour(10, 18, 29), 0.0f, 872.0f, false);
+    g.setGradientFill(rackFace);
+    g.fillRoundedRectangle(rack, 12.0f);
+    g.setColour(juce::Colour(100, 132, 151).withAlpha(0.58f));
+    g.drawRoundedRectangle(rack, 12.0f, 1.2f);
     g.setColour(juce::Colour(0, 210, 190));
-    g.drawFittedText("PLUGIN SCANNER  /  VST3 RACK", 28, 455,
+    g.drawFittedText("10-SLOT VST3 EFFECT RACK  /  DOBLE N RECORDS", 28, 455,
                      getWidth() - 56, 18, juce::Justification::centred, 1);
+    g.setFont(juce::Font(juce::FontOptions(9.5f, juce::Font::bold)));
+    g.setColour(juce::Colour(133, 165, 180));
+    g.drawText("SLOT", 36, 501, 30, 15, juce::Justification::centredLeft);
+    g.drawText("PLUGIN / INSERT", 70, 501, getWidth() - 550, 15, juce::Justification::centredLeft);
+    g.drawText("POWER", getWidth() - 400, 501, 90, 15, juce::Justification::centred);
+    g.drawText("EDITOR", getWidth() - 300, 501, 78, 15, juce::Justification::centred);
+    g.drawText("ORDER", getWidth() - 205, 501, 94, 15, juce::Justification::centred);
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const float y = 519.0f + (float) slot * 34.0f;
+        auto module = juce::Rectangle<float>(28.0f, y, (float) getWidth() - 56.0f, 30.0f);
+        g.setColour(slot % 2 == 0 ? juce::Colour(35, 50, 66) : juce::Colour(27, 41, 56));
+        g.fillRoundedRectangle(module, 5.0f);
+        g.setColour(juce::Colour(106, 139, 157).withAlpha(0.42f));
+        g.drawRoundedRectangle(module, 5.0f, 0.8f);
+        g.setColour(juce::Colour(0, 225, 200).withAlpha(0.9f));
+        g.fillRoundedRectangle(juce::Rectangle<float>(29.0f, y + 4.0f, 3.0f, 22.0f), 1.5f);
+        g.setColour(juce::Colour(176, 204, 215));
+        g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+        g.drawText(juce::String(slot + 1).paddedLeft('0', 2), 36, (int) y + 1, 28, 28,
+                   juce::Justification::centred);
+    }
 
     // Consola del asistente IA.
     const auto assistant = juce::Rectangle<float>(18.0f,
@@ -721,15 +744,15 @@ void NIQSTARCHAINAIEditor::resized() {
     saveChainButton.setBounds(288, 474, 142, 24);
     loadChainButton.setBounds(438, 474, 138, 24);
     inputMeter.setBounds(584, 474, getWidth() - 614, 24);
-    const int rackY = 501;
-    const int rackRowH = 19;
+    const int rackY = 521;
+    const int rackRowH = 34;
     for (int slot = 0; slot < rackSlots; ++slot) {
         const int y = rackY + slot * rackRowH;
-        rackSelectors[(size_t) slot].setBounds(30, y, getWidth() - 390, 17);
-        rackBypass[(size_t) slot].setBounds(getWidth() - 350, y, 78, 17);
-        rackOpen[(size_t) slot].setBounds(getWidth() - 265, y, 68, 17);
-        rackUp[(size_t) slot].setBounds(getWidth() - 190, y, 38, 17);
-        rackDown[(size_t) slot].setBounds(getWidth() - 146, y, 38, 17);
+        rackSelectors[(size_t) slot].setBounds(68, y, getWidth() - 470, 25);
+        rackBypass[(size_t) slot].setBounds(getWidth() - 400, y, 90, 25);
+        rackOpen[(size_t) slot].setBounds(getWidth() - 300, y, 78, 25);
+        rackUp[(size_t) slot].setBounds(getWidth() - 205, y, 44, 25);
+        rackDown[(size_t) slot].setBounds(getWidth() - 153, y, 44, 25);
     }
     autoMixButton.setBounds(30, getHeight() - 91, 112, 28);
     aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
