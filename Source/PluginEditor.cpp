@@ -141,7 +141,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     pluginInventory.setText("Plugins VST3 detectados apareceran aqui. Pulsa ESCANEAR VST3.", juce::dontSendNotification);
     addAndMakeVisible(pluginInventory);
 
-    aiStatus.setText("IA LOCAL: llama.cpp. No requiere API Key ni Internet.", juce::dontSendNotification);
+    aiStatus.setText("NIQ SMART ENGINE: motor integrado. Sin Llama, Internet ni API Key.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
     addAndMakeVisible(aiStatus);
@@ -209,77 +209,97 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
     }
 
     aiSend.setEnabled(false);
-    aiStatus.setText("Conectando con el motor local llama.cpp...", juce::dontSendNotification);
-    juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
+    const auto request = prompt.toLowerCase();
 
-    juce::Thread::launch([safeThis, prompt]() {
-        juce::String error;
-        juce::DynamicObject::Ptr request = new juce::DynamicObject();
-        request->setProperty("model", "local-model");
-        request->setProperty("temperature", 0.2);
-        request->setProperty("max_tokens", 512);
+    // NIQ SMART ENGINE: motor de reglas integrado. No usa red, modelos ni procesos externos.
+    int presetId = 0;
+    if (request.contains("balada") || request.contains("romantica") || request.contains("luis fonsi")) presetId = 2;
+    else if (request.contains("daddy yankee") || request.contains("reggaeton clasico") || request.contains("reguetón clásico")) presetId = 3;
+    else if (request.contains("farruko") || request.contains("reggaeton melodico") || request.contains("reguetón melódico")) presetId = 4;
+    else if (request.contains("bachata") || request.contains("romeo santos")) presetId = 5;
+    else if (request.contains("cumbia") || request.contains("agua marina")) presetId = 6;
+    else if (request.contains("edm") || request.contains("alan walker") || request.contains("electronica")) presetId = 7;
+    else if (request.contains("huayno")) presetId = 8;
+    else if (request.contains("salay")) presetId = 9;
+    else if (request.contains("voz limpia") || request.contains("natural")) presetId = 10;
+    else if (request.contains("dulce yoriana") || request.contains("cumbia surena") || request.contains("cumbia sureña")) presetId = 11;
+    else if (request.contains("talento divino")) presetId = 13;
+    else if (request.contains("rey de paz")) presetId = 14;
+    else if (request.contains("corintios")) presetId = 15;
+    else if (request.contains("cristiana") || request.contains("alabanza") || request.contains("adoracion")) presetId = 12;
 
-        juce::Array<juce::var> messages;
-        juce::DynamicObject::Ptr systemMessage = new juce::DynamicObject();
-        systemMessage->setProperty("role", "system");
-        systemMessage->setProperty("content",
-            "Eres un ingeniero profesional de mezcla vocal. Devuelve SOLO un objeto JSON valido con claves numericas: "
-            "input (-24 a 24), hpf (40 a 180), loweq (-12 a 12), presence (-12 a 12), "
-            "threshold (-60 a 0), ratio (1 a 12), saturation (0 a 1), reverb (0 a 1), "
-            "delay (0 a 1), output (-24 a 12), y advice con una explicacion breve en espanol. "
-            "Ajusta de forma moderada y segura estos parametros segun la solicitud del usuario.");
-        messages.add(juce::var(systemMessage.get()));
+    if (presetId > 0) {
+        presetBox.setSelectedId(presetId, juce::dontSendNotification);
+        applyPreset(presetId);
+    }
 
-        juce::DynamicObject::Ptr userMessage = new juce::DynamicObject();
-        userMessage->setProperty("role", "user");
-        userMessage->setProperty("content", prompt);
-        messages.add(juce::var(userMessage.get()));
-        request->setProperty("messages", messages);
+    juce::DynamicObject::Ptr settings = new juce::DynamicObject();
+    const juce::String ids[] = { "input", "hpf", "loweq", "presence", "threshold",
+                                 "ratio", "saturation", "reverb", "delay", "output" };
+    for (const auto& id : ids) {
+        if (auto* value = processor.parameters.getRawParameterValue(id))
+            settings->setProperty(id, value->load());
+    }
 
-        const auto body = juce::JSON::toString(juce::var(request.get()));
-        juce::URL url("http://127.0.0.1:8080/v1/chat/completions");
-        auto options = juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
-                           .withConnectionTimeoutMs(120000)
-                           .withHttpRequestCmd("POST")
-                           .withExtraHeaders("Content-Type: application/json");
-        auto stream = url.withPOSTData(body).createInputStream(options);
+    juce::StringArray actions;
+    auto set = [&](const juce::String& id, float value) { settings->setProperty(id, value); };
 
-        if (stream == nullptr) {
-            error = "No conecta con llama.cpp. Inicia llama-server.exe con un modelo GGUF en el puerto 8080.";
-        } else {
-            const auto responseText = stream->readEntireStreamAsString();
-            const auto envelope = juce::JSON::parse(responseText);
-            if (envelope.isObject()) {
-                const auto choices = envelope.getProperty("choices", {});
-                if (choices.isArray() && choices.getArray()->size() > 0) {
-                    const auto content = choices.getArray()->getReference(0)
-                        .getProperty("message", {}).getProperty("content", {}).toString();
-                    const auto settings = juce::JSON::parse(content);
-                    if (settings.isObject()) {
-                        juce::MessageManager::callAsync([safeThis, settings]() {
-                            if (safeThis != nullptr) {
-                                safeThis->applyAISettings(settings);
-                                safeThis->aiSend.setEnabled(true);
-                            }
-                        });
-                        return;
-                    }
-                }
-                const auto apiError = envelope.getProperty("error", {}).getProperty("message", {}).toString();
-                error = apiError.isNotEmpty() ? "llama.cpp: " + apiError
-                                              : "La IA local no devolvio JSON valido. Intenta otra vez.";
-            } else {
-                error = "Respuesta local no valida. Comprueba llama.cpp y el modelo GGUF.";
-            }
-        }
+    if (request.contains("mas brillante") || request.contains("más brillante") ||
+        request.contains("mas presencia") || request.contains("más presencia") || request.contains("voz apagada")) {
+        set("presence", 3.0f); actions.add("presencia +3 dB");
+    }
+    if (request.contains("menos brillante") || request.contains("menos aguda") || request.contains("suaviza")) {
+        set("presence", -1.5f); actions.add("agudos suavizados");
+    }
+    if (request.contains("mas cuerpo") || request.contains("más cuerpo") || request.contains("voz delgada")) {
+        set("loweq", 2.0f); actions.add("cuerpo +2 dB");
+    }
+    if (request.contains("menos grave") || request.contains("retumbe") || request.contains("voz boomy")) {
+        set("loweq", -2.5f); set("hpf", 110.0f); actions.add("graves controlados");
+    }
+    if (request.contains("mas compresion") || request.contains("más compresión") ||
+        request.contains("voz pareja") || request.contains("controla picos")) {
+        set("threshold", -22.0f); set("ratio", 3.5f); actions.add("compresión reforzada");
+    }
+    if (request.contains("mas reverb") || request.contains("más reverb") ||
+        request.contains("mas espacio") || request.contains("más espacio")) {
+        set("reverb", 0.32f); actions.add("reverb aumentada");
+    }
+    if (request.contains("menos reverb") || request.contains("seca") || request.contains("sin reverb")) {
+        set("reverb", 0.03f); actions.add("reverb reducida");
+    }
+    if (request.contains("delay") || request.contains("eco")) {
+        set("delay", 0.18f); actions.add("eco sutil");
+    }
+    if (request.contains("mas calida") || request.contains("más cálida") ||
+        request.contains("saturacion") || request.contains("saturación")) {
+        set("saturation", 0.12f); actions.add("calidez armonica");
+    }
+    if (request.contains("mas volumen") || request.contains("más volumen") || request.contains("mas fuerte")) {
+        set("output", 1.0f); actions.add("nivel de salida +1 dB");
+    }
+    if (request.contains("mas limpia") || request.contains("más limpia") || request.contains("limpia la voz")) {
+        set("hpf", 95.0f); set("loweq", -0.5f); set("reverb", 0.08f);
+        actions.add("limpieza tonal moderada");
+    }
 
-        juce::MessageManager::callAsync([safeThis, error]() {
-            if (safeThis != nullptr) {
-                safeThis->aiStatus.setText(error, juce::dontSendNotification);
-                safeThis->aiSend.setEnabled(true);
-            }
-        });
-    });
+    juce::String advice = "NIQ SMART ENGINE aplico ajustes internos. Escucha el resultado y afina los controles a tu gusto.";
+    if (request.contains("afinacion") || request.contains("afinación") ||
+        request.contains("autotune") || request.contains("desafina")) {
+        advice += " Para corregir afinacion necesitas un plugin de pitch correction instalado; este motor no altera notas por si solo.";
+    }
+    if (request.contains("ruido") || request.contains("noise") || request.contains("respiraciones")) {
+        advice += " La reduccion avanzada de ruido y respiraciones requiere un plugin especializado; no se ha aplicado una puerta de ruido.";
+    }
+    if (presetId == 0 && actions.isEmpty()) {
+        advice = "Todavia no reconozco esa orden. Prueba: mas brillante, mas cuerpo, controla picos, mas reverb, voz limpia o el nombre de un estilo/preset.";
+    } else if (!actions.isEmpty()) {
+        advice = "NIQ SMART ENGINE: " + actions.joinIntoString(", ") + ". " + advice;
+    }
+
+    applyAISettings(juce::var(settings.get()));
+    aiStatus.setText(advice, juce::dontSendNotification);
+    aiSend.setEnabled(true);
 }
 
 void NIQSTARCHAINAIEditor::applyAISettings(const juce::var& settings) {
