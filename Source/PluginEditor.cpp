@@ -667,7 +667,6 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
 
     // Capturar solo datos ligeros de la interfaz. Leer estados VST3 puede ser
     // costoso y se hace en el worker, nunca en el hilo de la ventana.
-    rackPluginIndices.fill(-1);
     for (int slot = 0; slot < rackSlots; ++slot) {
         const int oldIndex = rackPluginIndices[(size_t) slot];
         const int itemId = rackSelectors[(size_t) slot].getSelectedId();
