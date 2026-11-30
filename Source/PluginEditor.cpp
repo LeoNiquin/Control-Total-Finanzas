@@ -52,7 +52,7 @@ NIQMetalKnobLookAndFeel& niqMetalLook() { static NIQMetalKnobLookAndFeel look; r
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1000, 720);
+    setSize(1000, 900);
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
     title.setJustificationType(juce::Justification::centred);
@@ -620,7 +620,7 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
 
     // Zona de exploracion de plugins.
     const auto rack = juce::Rectangle<float>(18.0f, 466.0f,
-        (float) getWidth() - 36.0f, 126.0f);
+        (float) getWidth() - 36.0f, 236.0f);
     g.setColour(juce::Colour(19, 29, 43));
     g.fillRoundedRectangle(rack, 11.0f);
     g.setColour(juce::Colour(75, 105, 125).withAlpha(0.45f));
@@ -672,7 +672,7 @@ void NIQSTARCHAINAIEditor::resized() {
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
     scanButton.setBounds(30, 474, 150, 24);
     const int rackY = 501;
-    const int rackRowH = 18;
+    const int rackRowH = 19;
     for (int slot = 0; slot < rackSlots; ++slot) {
         const int y = rackY + slot * rackRowH;
         rackSelectors[(size_t) slot].setBounds(30, y, getWidth() - 250, 17);
