@@ -221,6 +221,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
             if (savedState.fromBase64Encoding(pluginStates[descriptionIndex]))
                 instance->setStateInformation(savedState.getData(), (int) savedState.getSize());
         }
+        instance->setRateAndBufferSizeDetails(currentSampleRate, currentBlockSize);
         instance->prepareToPlay(currentSampleRate, currentBlockSize);
         loadedNames.add(description.name);
         newEnabled.push_back(descriptionIndex >= enabled.size() ? true : enabled[descriptionIndex]);
