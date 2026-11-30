@@ -439,13 +439,13 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
         }
     }
 
-    if (selected.isEmpty()) {
-        aiStatus.setText("No encontre efectos VST3 reconocibles. El preset interno sigue activo; revisa que tus plugins esten instalados como VST3.", juce::dontSendNotification);
-        return;
-    }
-
+    // Siempre sustituir la cadena anterior, incluso cuando este preset no encuentre
+    // efectos compatibles. Asi nunca queda sonando por accidente la cadena del preset previo.
     scanButton.setEnabled(false);
-    aiStatus.setText("Armando cadena externa: " + roleReport.joinIntoString("  |  "), juce::dontSendNotification);
+    const auto plannedChain = selected.isEmpty()
+        ? juce::String("No se encontraron efectos compatibles; se limpiara la cadena externa.")
+        : "Armando cadena externa: " + roleReport.joinIntoString("  |  ");
+    aiStatus.setText(plannedChain, juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
     juce::Thread::launch([safeThis, processorPtr, selected, presetId, roleReport]() {
@@ -453,10 +453,12 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
         juce::MessageManager::callAsync([safeThis, result, roleReport]() {
             if (safeThis != nullptr) {
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
-                safeThis->pluginInventory.setText("CADENA DEL PRESET\n" + roleReport.joinIntoString("\n") +
-                                                   "\n\nPlugins VST3 detectados: " +
-                                                   juce::String(safeThis->knownPlugins.getTypes().size()),
-                                                   juce::dontSendNotification);
+                safeThis->pluginInventory.setText("CADENA DEL PRESET\n" +
+                    (roleReport.isEmpty() ? juce::String("Sin efectos externos compatibles; se usa el procesamiento interno.")
+                                          : roleReport.joinIntoString("\n")) +
+                    "\n\nPlugins VST3 detectados: " +
+                    juce::String(safeThis->knownPlugins.getTypes().size()),
+                    juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
             }
         });
