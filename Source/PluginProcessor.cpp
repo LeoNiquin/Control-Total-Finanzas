@@ -170,12 +170,12 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
 juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     const juce::Array<juce::PluginDescription>& descriptions, int presetId,
-    const juce::Array<bool>& enabled) {
+    const juce::Array<bool>& enabled, const juce::Array<juce::String>& pluginStates) {
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
     juce::StringArray loadedNames;
     juce::StringArray errors;
 
-    for (const auto& description : descriptions) {
+    for (int descriptionIndex = 0; descriptionIndex < descriptions.size(); ++descriptionIndex) {\n        const auto& description = descriptions.getReference(descriptionIndex);
         juce::String error;
         auto instance = externalFormatManager.createPluginInstance(
             description, currentSampleRate, currentBlockSize, error);
@@ -256,7 +256,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 parameter->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, value));
         }
 
-        instance->prepareToPlay(currentSampleRate, currentBlockSize);
+        if (descriptionIndex < pluginStates.size() && pluginStates[descriptionIndex].isNotEmpty()) {\n            juce::MemoryBlock savedState;\n            if (savedState.fromBase64Encoding(pluginStates[descriptionIndex]))\n                instance->setStateInformation(savedState.getData(), (int) savedState.getSize());\n        }\n        instance->prepareToPlay(currentSampleRate, currentBlockSize);
         loadedNames.add(description.name);
         newChain.push_back(std::move(instance));
     }
@@ -289,7 +289,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     return message;
 }
 
-bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
+juce::String NIQSTARCHAINAIProcessor::getExternalPluginStateBase64(int slot) {\n    const juce::ScopedLock lock(externalPluginLock);\n    if (slot < 0 || (size_t) slot >= externalPlugins.size() || externalPlugins[(size_t) slot] == nullptr)\n        return {};\n    juce::MemoryBlock state;\n    externalPlugins[(size_t) slot]->getStateInformation(state);\n    return state.toBase64Encoding();\n}\n\nbool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
     if (!juce::MessageManager::getInstance()->isThisTheMessageThread() || slot < 0 || slot >= 10)
         return false;
     const juce::ScopedLock lock(externalPluginLock);
