@@ -16,7 +16,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
 
     setupSlider(input, inputLabel, "INPUT");
     setupSlider(hpf, hpfLabel, "HPF");
-    setupSlider(loweQ, loweqLabel, "LOW EQ");
+    setupSlider(loweq, loweqLabel, "LOW EQ");
     setupSlider(presence, presenceLabel, "PRESENCE");
     setupSlider(threshold, thresholdLabel, "THRESHOLD");
     setupSlider(ratio, ratioLabel, "RATIO");
