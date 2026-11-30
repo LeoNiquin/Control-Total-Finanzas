@@ -280,8 +280,11 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                 safeThis->knownPlugins.clear();
                 for (const auto& description : descriptions)
                     safeThis->knownPlugins.addType(description);
-                juce::Array<juce::PluginDescription> emptyRack;
-                safeThis->populateRack(emptyRack);
+                const auto restoredRack = safeThis->processor.getExternalPluginDescriptions();
+                safeThis->populateRack(restoredRack);
+                for (int slot = 0; slot < juce::jmin(safeThis->rackSlots, restoredRack.size()); ++slot)
+                    safeThis->rackBypass[(size_t) slot].setToggleState(
+                        safeThis->processor.getExternalPluginEnabled(slot), juce::dontSendNotification);
                 safeThis->pluginInventory.setText(report, juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
                 safeThis->aiStatus.setText("Plugins detectados. Preparando la cadena del preset seleccionado...", juce::dontSendNotification);
