@@ -1,6 +1,18 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+namespace {
+class NIQHostedPluginWindow final : public juce::DocumentWindow {
+public:
+    explicit NIQHostedPluginWindow(const juce::String& name)
+        : juce::DocumentWindow(name, juce::Colour(12, 18, 28), juce::DocumentWindow::allButtons) {
+        setUsingNativeTitleBar(true);
+        setResizable(true, true);
+    }
+    void closeButtonPressed() override { setVisible(false); }
+};
+}
+
 NIQSTARCHAINAIProcessor::NIQSTARCHAINAIProcessor()
 : AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true)
                                   .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
@@ -136,11 +148,8 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
-    // Independent output level and final peak protection after all effects.
-    juce::dsp::AudioBlock<float> finalBlock(buffer);
-    outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
-    // External VST3 effects run after the built-in vocal processing.
-    // A try-lock keeps the audio thread real-time safe while a new chain is being loaded.
+    // El rack VST3 es la primera etapa de la ruta de audio: cada modulo recibe
+    // la salida del anterior, en el orden visible de los diez espacios.
     {
         juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
@@ -152,6 +161,9 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
+    // Procesamiento interno posterior al rack y proteccion final de pico.
+    juce::dsp::AudioBlock<float> finalBlock(buffer);
+    outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
     outputLimiter.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
 }
 
@@ -251,7 +263,13 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
 
     const int loadedCount = (int) loadedNames.size();
     {
+        // Cerrar los editores en el hilo de interfaz antes de sustituir instancias.
+        juce::MessageManagerLock messageLock;
+        if (!messageLock.lockWasGained())
+            return "No se pudo actualizar el rack: interfaz ocupada.";
         const juce::ScopedLock lock(externalPluginLock);
+        for (auto& window : pluginEditorWindows)
+            window.reset();
         externalPlugins.swap(newChain);
         externalPluginEnabled.clear();
         for (int i = 0; i < (int) externalPlugins.size(); ++i)
@@ -269,6 +287,31 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     if (!errors.isEmpty())
         message += " | Omitidos: " + errors.joinIntoString("; ");
     return message;
+}
+
+bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
+    if (!juce::MessageManager::getInstance()->isThisTheMessageThread() || slot < 0 || slot >= 10)
+        return false;
+    const juce::ScopedLock lock(externalPluginLock);
+    if ((size_t) slot >= externalPlugins.size() || externalPlugins[(size_t) slot] == nullptr)
+        return false;
+    auto& window = pluginEditorWindows[(size_t) slot];
+    if (window != nullptr) {
+        window->setVisible(true);
+        window->toFront(true);
+        return true;
+    }
+    auto* pluginEditor = externalPlugins[(size_t) slot]->createEditorAndMakeActive();
+    if (pluginEditor == nullptr)
+        return false;
+    auto newWindow = std::make_unique<NIQHostedPluginWindow>(externalPlugins[(size_t) slot]->getName());
+    newWindow->setContentOwned(pluginEditor, true);
+    newWindow->centreWithSize(juce::jmax(420, pluginEditor->getWidth()),
+                              juce::jmax(300, pluginEditor->getHeight()));
+    newWindow->setVisible(true);
+    newWindow->toFront(true);
+    window = std::move(newWindow);
+    return true;
 }
 
 juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
