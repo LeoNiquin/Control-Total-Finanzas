@@ -134,14 +134,28 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     scanButton.onClick = [this] { scanInstalledPlugins(); };
     addAndMakeVisible(scanButton);
 
-    pluginInventory.setMultiLine(true);
-    pluginInventory.setReadOnly(true);
-    pluginInventory.setScrollbarsShown(true);
-    pluginInventory.setColour(juce::TextEditor::backgroundColourId, juce::Colour(10, 16, 25));
-    pluginInventory.setColour(juce::TextEditor::textColourId, juce::Colour(180, 220, 215));
-    pluginInventory.setColour(juce::TextEditor::outlineColourId, juce::Colour(0, 120, 115));
-    pluginInventory.setText("Plugins VST3 detectados apareceran aqui. Pulsa ESCANEAR VST3.", juce::dontSendNotification);
-    addAndMakeVisible(pluginInventory);
+    pluginInventory.setVisible(false);
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        auto& selector = rackSelectors[(size_t) slot];
+        selector.setTextWhenNothingSelected("Selecciona plugin...");
+        selector.addItem("— VACIO —", 1);
+        selector.setSelectedId(1, juce::dontSendNotification);
+        selector.onChange = [this] { if (!updatingRack) rebuildRack(); };
+        addAndMakeVisible(selector);
+        auto& bypass = rackBypass[(size_t) slot];
+        bypass.setButtonText("ACTIVO");
+        bypass.setToggleState(true, juce::dontSendNotification);
+        bypass.onClick = [this] { if (!updatingRack) rebuildRack(); };
+        addAndMakeVisible(bypass);
+        auto& up = rackUp[(size_t) slot];
+        up.setButtonText("↑");
+        up.onClick = [this, slot] { moveRackSlot(slot, slot - 1); };
+        addAndMakeVisible(up);
+        auto& down = rackDown[(size_t) slot];
+        down.setButtonText("↓");
+        down.onClick = [this, slot] { moveRackSlot(slot, slot + 1); };
+        addAndMakeVisible(down);
+    }
 
     aiStatus.setText("NIQ SMART ENGINE: motor integrado. Sin Llama, Internet ni API Key.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
@@ -455,6 +469,8 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
         }
     }
 
+    populateRack(selected);
+
     // Siempre sustituir la cadena anterior, incluso cuando este preset no encuentre
     // efectos compatibles. Asi nunca queda sonando por accidente la cadena del preset previo.
     scanButton.setEnabled(false);
@@ -479,6 +495,76 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
             }
         });
     });
+}
+
+void NIQSTARCHAINAIEditor::populateRack(const juce::Array<juce::PluginDescription>& descriptions) {
+    updatingRack = true;
+    const auto available = knownPlugins.getTypes();
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        auto& selector = rackSelectors[(size_t) slot];
+        selector.clear(juce::dontSendNotification);
+        selector.addItem("— VACIO —", 1);
+        for (int i = 0; i < available.size(); ++i) {
+            const auto& d = available.getReference(i);
+            selector.addItem(d.name + " [" + d.manufacturerName + "]", i + 2);
+        }
+        selector.setSelectedId(1, juce::dontSendNotification);
+        rackBypass[(size_t) slot].setToggleState(true, juce::dontSendNotification);
+        rackUp[(size_t) slot].setEnabled(slot > 0);
+        rackDown[(size_t) slot].setEnabled(slot < rackSlots - 1);
+    }
+    for (int slot = 0; slot < juce::jmin(rackSlots, descriptions.size()); ++slot) {
+        const auto& wanted = descriptions.getReference(slot);
+        for (int i = 0; i < available.size(); ++i) {
+            const auto& candidate = available.getReference(i);
+            if (candidate.fileOrIdentifier == wanted.fileOrIdentifier && candidate.name == wanted.name) {
+                rackSelectors[(size_t) slot].setSelectedId(i + 2, juce::dontSendNotification);
+                break;
+            }
+        }
+    }
+    updatingRack = false;
+}
+
+void NIQSTARCHAINAIEditor::rebuildRack() {
+    juce::Array<juce::PluginDescription> selected;
+    juce::Array<bool> enabled;
+    const auto available = knownPlugins.getTypes();
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const int itemId = rackSelectors[(size_t) slot].getSelectedId();
+        if (itemId <= 1 || itemId - 2 >= available.size()) continue;
+        selected.add(available.getReference(itemId - 2));
+        enabled.add(rackBypass[(size_t) slot].getToggleState());
+    }
+    const int presetId = juce::jmax(2, presetBox.getSelectedId());
+    aiStatus.setText("Actualizando rack de plugins...", juce::dontSendNotification);
+    scanButton.setEnabled(false);
+    juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
+    auto* processorPtr = &processor;
+    juce::Thread::launch([safeThis, processorPtr, selected, enabled, presetId]() {
+        const auto result = processorPtr->loadExternalPluginChain(selected, presetId, enabled);
+        juce::MessageManager::callAsync([safeThis, result]() {
+            if (safeThis != nullptr) {
+                safeThis->aiStatus.setText(result, juce::dontSendNotification);
+                safeThis->scanButton.setEnabled(true);
+            }
+        });
+    });
+}
+
+void NIQSTARCHAINAIEditor::moveRackSlot(int from, int to) {
+    if (to < 0 || to >= rackSlots || from < 0 || from >= rackSlots) return;
+    updatingRack = true;
+    const int a = rackSelectors[(size_t) from].getSelectedId();
+    const int b = rackSelectors[(size_t) to].getSelectedId();
+    const bool ea = rackBypass[(size_t) from].getToggleState();
+    const bool eb = rackBypass[(size_t) to].getToggleState();
+    rackSelectors[(size_t) from].setSelectedId(b, juce::dontSendNotification);
+    rackSelectors[(size_t) to].setSelectedId(a, juce::dontSendNotification);
+    rackBypass[(size_t) from].setToggleState(eb, juce::dontSendNotification);
+    rackBypass[(size_t) to].setToggleState(ea, juce::dontSendNotification);
+    updatingRack = false;
+    rebuildRack();
 }
 
 void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label, const juce::String& name) {
@@ -582,8 +668,16 @@ void NIQSTARCHAINAIEditor::resized() {
     }
     presetLabel.setBounds(30, 84, 105, 24);
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
-    scanButton.setBounds(30, 474, 150, 28);
-    pluginInventory.setBounds(190, 474, getWidth() - 220, 112);
+    scanButton.setBounds(30, 474, 150, 24);
+    const int rackY = 501;
+    const int rackRowH = 18;
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const int y = rackY + slot * rackRowH;
+        rackSelectors[(size_t) slot].setBounds(30, y, getWidth() - 250, 17);
+        rackBypass[(size_t) slot].setBounds(getWidth() - 215, y, 88, 17);
+        rackUp[(size_t) slot].setBounds(getWidth() - 122, y, 42, 17);
+        rackDown[(size_t) slot].setBounds(getWidth() - 76, y, 42, 17);
+    }
     aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
     aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
