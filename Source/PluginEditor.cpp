@@ -390,17 +390,65 @@ void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label,
 }
 
 void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
-    g.fillAll(juce::Colour(12, 17, 26));
+    const auto bounds = getLocalBounds().toFloat();
+    const juce::Colour top(10, 16, 27);
+    const juce::Colour bottom(16, 25, 39);
+    g.setGradientFill(juce::ColourGradient(top, 0.0f, 0.0f, bottom,
+                                           0.0f, (float) getHeight(), false));
+    g.fillAll();
+
+    // Borde exterior y acentos de identidad.
+    g.setColour(juce::Colour(0, 220, 195).withAlpha(0.75f));
+    g.drawRoundedRectangle(bounds.reduced(7.0f), 15.0f, 1.5f);
+    g.setColour(juce::Colour(0, 220, 195));
+    g.fillRoundedRectangle(juce::Rectangle<float>(22.0f, 9.0f, 5.0f, 53.0f), 2.0f);
+    g.setColour(juce::Colour(0, 220, 195).withAlpha(0.18f));
+    g.fillRoundedRectangle(juce::Rectangle<float>(31.0f, 10.0f,
+        (float) getWidth() - 62.0f, 54.0f), 9.0f);
+
+    // Panel principal de procesamiento con dos filas de controles.
+    const auto panel = juce::Rectangle<float>(18.0f, 82.0f,
+        (float) getWidth() - 36.0f, 376.0f);
+    g.setColour(juce::Colour(22, 32, 47));
+    g.fillRoundedRectangle(panel, 12.0f);
+    g.setColour(juce::Colour(75, 105, 125).withAlpha(0.45f));
+    g.drawRoundedRectangle(panel, 12.0f, 1.0f);
     g.setColour(juce::Colour(0, 210, 190));
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(8.0f), 14.0f, 2.0f);
-    g.setColour(juce::Colour(20, 29, 42));
-    g.fillRoundedRectangle(juce::Rectangle<float>(18.0f, 82.0f, (float) getWidth() - 36.0f, (float) getHeight() - 100.0f), 10.0f);
+    g.drawFittedText("VOCAL PROCESSING  /  CONTROL CENTER", 28, 66,
+                     getWidth() - 56, 18, juce::Justification::centred, 1);
+
+    // Separador visual entre las etapas de entrada y tratamiento.
+    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.28f));
+    g.drawLine(28.0f, 280.0f, (float) getWidth() - 28.0f, 280.0f, 1.0f);
+
+    // Zona de exploracion de plugins.
+    const auto rack = juce::Rectangle<float>(18.0f, 466.0f,
+        (float) getWidth() - 36.0f, 126.0f);
+    g.setColour(juce::Colour(19, 29, 43));
+    g.fillRoundedRectangle(rack, 11.0f);
+    g.setColour(juce::Colour(75, 105, 125).withAlpha(0.45f));
+    g.drawRoundedRectangle(rack, 11.0f, 1.0f);
     g.setColour(juce::Colour(0, 210, 190));
-    g.drawFittedText("VOCAL PROCESSING CHAIN", 24, 66, getWidth() - 48, 18, juce::Justification::centred, 1);
-    g.setColour(juce::Colour(20, 29, 42));
-    g.fillRoundedRectangle(juce::Rectangle<float>(18.0f, (float) getHeight() - 122.0f, (float) getWidth() - 36.0f, 104.0f), 10.0f);
-    g.setColour(juce::Colour(0, 210, 190));
-    g.drawFittedText("ASISTENTE INTELIGENTE", 30, getHeight() - 116, getWidth() - 60, 18, juce::Justification::centredLeft, 1);
+    g.drawFittedText("PLUGIN SCANNER  /  VST3 RACK", 28, 455,
+                     getWidth() - 56, 18, juce::Justification::centred, 1);
+
+    // Consola del asistente IA.
+    const auto assistant = juce::Rectangle<float>(18.0f,
+        (float) getHeight() - 122.0f, (float) getWidth() - 36.0f, 104.0f);
+    g.setColour(juce::Colour(19, 29, 43));
+    g.fillRoundedRectangle(assistant, 11.0f);
+    g.setColour(juce::Colour(0, 210, 190).withAlpha(0.55f));
+    g.drawRoundedRectangle(assistant, 11.0f, 1.0f);
+    g.setColour(juce::Colour(0, 220, 195));
+    g.drawFittedText("AI VOCAL ENGINE  /  DOBLE N RECORDS", 30,
+        getHeight() - 116, getWidth() - 60, 18,
+        juce::Justification::centredLeft, 1);
+
+    // Firma inferior discreta.
+    g.setColour(juce::Colour(145, 170, 185).withAlpha(0.75f));
+    g.setFont(juce::Font(juce::FontOptions(9.0f)));
+    g.drawText("NIQ AUDIO TECHNOLOGY", 0, getHeight() - 14,
+               getWidth() - 18, 10, juce::Justification::centredRight);
 }
 
 void NIQSTARCHAINAIEditor::resized() {
