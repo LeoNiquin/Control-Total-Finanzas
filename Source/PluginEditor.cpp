@@ -849,14 +849,24 @@ void NIQSTARCHAINAIEditor::resized() {
 void NIQSTARCHAINAIEditor::timerCallback() {
     const float rms = processor.getInputRmsDb();
     const float peak = processor.getInputPeakDb();
-    inputMeter.setText("ENTRADA  |  RMS: " + juce::String(rms, 1) + " dBFS  |  PICO: " + juce::String(peak, 1) + " dBFS  |  " + (peak > -3.0f ? "ALERTA: nivel alto" : (rms < -55.0f ? "ESPERANDO VOZ / NIVEL BAJO" : "SEÑAL DETECTADA")), juce::dontSendNotification);
-    inputMeter.setColour(juce::Label::textColourId, peak > -3.0f
+    const float clips = processor.getInputClipPercent();
+    const float crest = processor.getInputCrestFactorDb();
+    const auto diagnosis = clips > 0.01f || peak > -1.0f ? "CLIPPING / PICO EXCESIVO"
+        : (rms < -55.0f ? "ESPERANDO VOZ / NIVEL BAJO"
+        : (crest > 18.0f ? "TRANSITORIOS MUY MARCADOS" : "SEÑAL DETECTADA"));
+    inputMeter.setText("ENTRADA | RMS " + juce::String(rms, 1) + " dBFS | PICO " +
+        juce::String(peak, 1) + " dBFS | CRESTA " + juce::String(crest, 1) +
+        " dB | CLIP " + juce::String(clips, 3) + "% | " + diagnosis,
+        juce::dontSendNotification);
+    inputMeter.setColour(juce::Label::textColourId, clips > 0.01f || peak > -1.0f
         ? juce::Colour(255, 105, 90) : juce::Colour(0, 225, 195));
 }
 
 void NIQSTARCHAINAIEditor::runAutoMix() {
     const float rms = processor.getInputRmsDb();
     const float peak = processor.getInputPeakDb();
+    const float clips = processor.getInputClipPercent();
+    const float crest = processor.getInputCrestFactorDb();
     if (rms < -55.0f && peak < -45.0f) {
         aiStatus.setText("No detecto una voz con nivel suficiente. Reproduce unos segundos y vuelve a pulsar MEZCLA MI VOZ.", juce::dontSendNotification);
         return;
@@ -876,22 +886,35 @@ void NIQSTARCHAINAIEditor::runAutoMix() {
     setValue("saturation", 0.05f);
     setValue("output", -1.0f);
 
-    if (rms < -35.0f) {
+    juce::String diagnosis = "nivel de entrada dentro del rango inicial";
+    if (clips > 0.01f || peak > -1.0f) {
+        setValue("input", -6.0f);
+        setValue("threshold", -24.0f);
+        setValue("ratio", 3.2f);
+        setValue("presence", 0.5f);
+        diagnosis = "picos excesivos: reduje la ganancia de entrada; si la grabacion ya viene distorsionada, baja el previo y vuelve a grabar";
+    } else if (rms < -35.0f) {
         setValue("input", 6.0f);
         setValue("threshold", -24.0f);
         setValue("ratio", 2.5f);
-    } else if (rms > -15.0f || peak > -3.0f) {
+        diagnosis = "senal baja: aumente la ganancia de entrada con moderacion";
+    } else if (rms > -15.0f) {
         setValue("input", -3.0f);
         setValue("threshold", -24.0f);
         setValue("ratio", 3.5f);
         setValue("presence", 0.5f);
+        diagnosis = "senal caliente: reduje nivel y reforcé el control dinamico";
     } else {
         setValue("input", 0.0f);
     }
+    if (crest > 18.0f)
+        diagnosis += " | crest alto: revisa golpes/transitorios y distancia al microfono";
 
-    aiStatus.setText("MEZCLA INICIAL APLICADA | Entrada RMS: " +
-        juce::String(rms, 1) + " dBFS | Pico: " + juce::String(peak, 1) +
-        " dBFS. Ajuste inicial automatico; escucha y termina de afinar segun la voz y la cancion.",
+    aiStatus.setText("DIAGNOSTICO DE ENTRADA | RMS " + juce::String(rms, 1) +
+        " dBFS | Pico " + juce::String(peak, 1) + " dBFS | Cresta " +
+        juce::String(crest, 1) + " dB | muestras en clip " +
+        juce::String(clips, 3) + "% | " + diagnosis +
+        ". Ajuste inicial; escucha y termina de afinar segun la voz y la cancion.",
         juce::dontSendNotification);
 }
 
