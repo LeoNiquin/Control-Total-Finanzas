@@ -56,6 +56,24 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     for (int ch = getTotalNumInputChannels(); ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear(ch, 0, buffer.getNumSamples());
 
+    // Medicion real de la señal entrante para el asistente de mezcla.
+    double inputSquares = 0.0;
+    float inputPeak = 0.0f;
+    const int measuredSamples = juce::jmax(1, buffer.getNumSamples() * juce::jmax(1, getTotalNumInputChannels()));
+    for (int ch = 0; ch < getTotalNumInputChannels(); ++ch) {
+        const auto* samples = buffer.getReadPointer(ch);
+        for (int i = 0; i < buffer.getNumSamples(); ++i) {
+            const float value = samples[i];
+            inputSquares += (double) value * (double) value;
+            inputPeak = juce::jmax(inputPeak, std::abs(value));
+        }
+    }
+    const float measuredRms = (float) std::sqrt(inputSquares / (double) measuredSamples);
+    const float rmsDb = juce::Decibels::gainToDecibels(measuredRms, -60.0f);
+    const float peakDb = juce::Decibels::gainToDecibels(inputPeak, -60.0f);
+    inputRmsDb.store(juce::jlimit(-60.0f, 0.0f, rmsDb), std::memory_order_relaxed);
+    inputPeakDb.store(juce::jlimit(-60.0f, 0.0f, peakDb), std::memory_order_relaxed);
+
     const auto input = parameters.getRawParameterValue("input")->load();
     const auto hpf = parameters.getRawParameterValue("hpf")->load();
     const auto low = parameters.getRawParameterValue("loweq")->load();
