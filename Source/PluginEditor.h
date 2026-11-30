@@ -16,6 +16,14 @@ private:
     void applyAISettings(const juce::var& settings);
     void applyPreset(int presetId);
     void loadPresetPlugins(int presetId);
+    void populateRack(const juce::Array<juce::PluginDescription>& descriptions);
+    void rebuildRack();
+    void moveRackSlot(int from, int to);
+    bool updatingRack = false;
+    static constexpr int rackSlots = 5;
+    std::array<juce::ComboBox, rackSlots> rackSelectors;
+    std::array<juce::ToggleButton, rackSlots> rackBypass;
+    std::array<juce::TextButton, rackSlots> rackUp, rackDown;
     NIQSTARCHAINAIProcessor& processor;
     juce::Label title, subtitle, brand, aiStatus, presetLabel;
     juce::ComboBox presetBox;
