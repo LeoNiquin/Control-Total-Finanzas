@@ -114,19 +114,6 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     presetBox.onChange = [this] { applyPreset(presetBox.getSelectedId()); };
     addAndMakeVisible(presetBox);
 
-    aiMode.addItem("IA LOCAL", 1);
-    aiMode.addItem("IA ONLINE", 2);
-    aiMode.setSelectedId(1, juce::dontSendNotification);
-    addAndMakeVisible(aiMode);
-
-    apiKey.setMultiLine(false);
-    apiKey.setPasswordCharacter(0x2022);
-    apiKey.setTextToShowWhenEmpty("API KEY (solo online)", juce::Colour(125, 145, 160));
-    apiKey.setColour(juce::TextEditor::backgroundColourId, juce::Colour(10, 16, 25));
-    apiKey.setColour(juce::TextEditor::textColourId, juce::Colours::white);
-    apiKey.setColour(juce::TextEditor::outlineColourId, juce::Colour(0, 150, 140));
-    addAndMakeVisible(apiKey);
-
     aiPrompt.setMultiLine(false);
     aiPrompt.setReturnKeyStartsNewLine(false);
     aiPrompt.setTextToShowWhenEmpty("Ej.: mejora mi voz para una balada romantica...", juce::Colour(125, 145, 160));
@@ -154,7 +141,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     pluginInventory.setText("Plugins VST3 detectados apareceran aqui. Pulsa ESCANEAR VST3.", juce::dontSendNotification);
     addAndMakeVisible(pluginInventory);
 
-    aiStatus.setText("IA local: llama.cpp (sin Ollama). IA online: requiere API key de OpenAI.", juce::dontSendNotification);
+    aiStatus.setText("IA LOCAL: llama.cpp. No requiere API Key ni Internet.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
     addAndMakeVisible(aiStatus);
@@ -211,10 +198,7 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
 }
 
 void NIQSTARCHAINAIEditor::askAI() {
-    if (aiMode.getSelectedId() == 2)
-        askOnlineAI();
-    else
-        askLocalAI();
+    askLocalAI();
 }
 
 void NIQSTARCHAINAIEditor::askLocalAI() {
@@ -289,83 +273,6 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
             }
         }
 
-        juce::MessageManager::callAsync([safeThis, error]() {
-            if (safeThis != nullptr) {
-                safeThis->aiStatus.setText(error, juce::dontSendNotification);
-                safeThis->aiSend.setEnabled(true);
-            }
-        });
-    });
-}
-
-void NIQSTARCHAINAIEditor::askOnlineAI() {
-    const auto prompt = aiPrompt.getText().trim();
-    const auto key = apiKey.getText().trim();
-    if (prompt.isEmpty()) {
-        aiStatus.setText("Escribe que quieres mejorar en tu voz.", juce::dontSendNotification);
-        return;
-    }
-    if (key.isEmpty()) {
-        aiStatus.setText("Para IA online necesitas pegar tu API key de OpenAI.", juce::dontSendNotification);
-        return;
-    }
-    aiSend.setEnabled(false);
-    aiStatus.setText("Consultando IA online...", juce::dontSendNotification);
-    juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
-    juce::Thread::launch([safeThis, prompt, key]() {
-        juce::String error;
-        juce::DynamicObject::Ptr request = new juce::DynamicObject();
-        request->setProperty("model", "gpt-4o-mini");
-        request->setProperty("temperature", 0.2);
-        juce::Array<juce::var> messages;
-        juce::DynamicObject::Ptr systemMessage = new juce::DynamicObject();
-        systemMessage->setProperty("role", "system");
-        systemMessage->setProperty("content",
-            "Eres un ingeniero de mezcla vocal. Devuelve SOLO JSON valido con claves numericas: "
-            "input (-24 a 24), hpf (40 a 180), loweq (-12 a 12), presence (-12 a 12), "
-            "threshold (-60 a 0), ratio (1 a 12), saturation (0 a 1), reverb (0 a 1), "
-            "delay (0 a 1), output (-24 a 12), y advice con una explicacion breve en espanol. "
-            "Ajusta moderadamente los parametros para la peticion del usuario.");
-        messages.add(juce::var(systemMessage.get()));
-        juce::DynamicObject::Ptr userMessage = new juce::DynamicObject();
-        userMessage->setProperty("role", "user");
-        userMessage->setProperty("content", prompt);
-        messages.add(juce::var(userMessage.get()));
-        request->setProperty("messages", messages);
-        const auto body = juce::JSON::toString(juce::var(request.get()));
-        juce::URL url("https://api.openai.com/v1/chat/completions");
-        auto options = juce::URL::InputStreamOptions(juce::URL::ParameterHandling::inAddress)
-                           .withConnectionTimeoutMs(20000)
-                           .withHttpRequestCmd("POST")
-                           .withExtraHeaders("Content-Type: application/json\r\nAuthorization: Bearer " + key);
-        auto stream = url.withPOSTData(body).createInputStream(options);
-        if (stream == nullptr) {
-            error = "No se pudo conectar. Revisa Internet y tu API key.";
-        } else {
-            const auto responseText = stream->readEntireStreamAsString();
-            const auto envelope = juce::JSON::parse(responseText);
-            if (envelope.isObject()) {
-                const auto choices = envelope.getProperty("choices", {});
-                if (choices.isArray() && choices.getArray()->size() > 0) {
-                    const auto content = choices.getArray()->getReference(0)
-                        .getProperty("message", {}).getProperty("content", {}).toString();
-                    auto settings = juce::JSON::parse(content);
-                    if (settings.isObject()) {
-                        juce::MessageManager::callAsync([safeThis, settings]() {
-                            if (safeThis != nullptr) {
-                                safeThis->applyAISettings(settings);
-                                safeThis->aiSend.setEnabled(true);
-                            }
-                        });
-                        return;
-                    }
-                }
-                const auto apiError = envelope.getProperty("error", {}).getProperty("message", {}).toString();
-                error = apiError.isNotEmpty() ? "OpenAI: " + apiError : "La IA online devolvio una respuesta no valida.";
-            } else {
-                error = "Respuesta online no valida. Revisa tu API key.";
-            }
-        }
         juce::MessageManager::callAsync([safeThis, error]() {
             if (safeThis != nullptr) {
                 safeThis->aiStatus.setText(error, juce::dontSendNotification);
@@ -589,9 +496,7 @@ void NIQSTARCHAINAIEditor::resized() {
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
     scanButton.setBounds(30, 474, 150, 28);
     pluginInventory.setBounds(190, 474, getWidth() - 220, 112);
-    aiMode.setBounds(30, getHeight() - 91, 112, 28);
-    aiPrompt.setBounds(150, getHeight() - 91, 285, 28);
-    apiKey.setBounds(443, getHeight() - 91, 235, 28);
+    aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 350, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
     aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
 }
