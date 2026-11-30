@@ -814,7 +814,7 @@ void NIQSTARCHAINAIEditor::saveChainPreset() {
                 node->setAttribute("manufacturer", d.manufacturerName);
                 node->setAttribute("identifier", d.fileOrIdentifier);
                 node->setAttribute("format", d.pluginFormatName);
-                node->setAttribute("enabled", safeThis->rackBypass[(size_t) slot].getToggleState());
+                node->setAttribute("enabled", safeThis->rackBypass[(size_t) slot].getToggleState());\n                const int pluginIndex = safeThis->rackPluginIndices[(size_t) slot];\n                if (pluginIndex >= 0)\n                    node->setAttribute("state", safeThis->processor.getExternalPluginStateBase64(pluginIndex));
             }
             if (root.writeTo(file))
                 safeThis->aiStatus.setText("Cadena guardada: " + file.getFileName(), juce::dontSendNotification);
@@ -851,7 +851,7 @@ void NIQSTARCHAINAIEditor::loadChainPreset() {
                     if (d.fileOrIdentifier == identifier && d.name == name &&
                         d.manufacturerName == manufacturer) {
                         selected.add(d);
-                        enabled.add(node->getBoolAttribute("enabled", true));
+                        enabled.add(node->getBoolAttribute("enabled", true));\n                        pluginStates.add(node->getStringAttribute("state"));
                         found = true;
                         break;
                     }
