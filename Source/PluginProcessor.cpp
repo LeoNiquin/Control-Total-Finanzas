@@ -301,13 +301,13 @@ bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
         window->toFront(true);
         return true;
     }
-    auto* pluginEditor = externalPlugins[(size_t) slot]->createEditorAndMakeActive();
+    auto* pluginEditor = externalPlugins[(size_t) slot]->createEditorIfNeeded();
     if (pluginEditor == nullptr)
         return false;
     auto newWindow = std::make_unique<NIQHostedPluginWindow>(externalPlugins[(size_t) slot]->getName());
     newWindow->setContentOwned(pluginEditor, true);
-    newWindow->centreWithSize(juce::jmax(420, pluginEditor->getWidth()),
-                              juce::jmax(300, pluginEditor->getHeight()));
+    newWindow->centreWithSize(juce::jmax(420, (int) pluginEditor->getWidth()),
+                              juce::jmax(300, (int) pluginEditor->getHeight()));
     newWindow->setVisible(true);
     newWindow->toFront(true);
     window = std::move(newWindow);
