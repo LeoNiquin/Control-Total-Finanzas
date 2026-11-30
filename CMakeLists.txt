@@ -28,6 +28,7 @@ target_sources(NIQ_STAR_CHAIN_AI PRIVATE
     Source/PluginEditor.cpp
     Source/PluginEditor.h
 )
-target_compile_features(NIQ_STAR_CHAIN_AI PRIVATE cxx_std_17)\ntarget_compile_definitions(NIQ_STAR_CHAIN_AI PRIVATE JUCE_PLUGINHOST_VST3=1)
+target_compile_features(NIQ_STAR_CHAIN_AI PRIVATE cxx_std_17)
+target_compile_definitions(NIQ_STAR_CHAIN_AI PRIVATE JUCE_PLUGINHOST_VST3=1)
 target_compile_definitions(NIQ_STAR_CHAIN_AI PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(NIQ_STAR_CHAIN_AI PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
