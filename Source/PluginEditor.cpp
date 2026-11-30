@@ -57,7 +57,9 @@ juce::File getPluginCacheFile() {
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1280, 920);
+    setSize(1024, 736);
+    setResizable(true, true);
+    setResizeLimits(820, 590, 1280, 920);
     startTimerHz(12);
     // Cargar inventario persistente: abrir/cambiar presets no debe volver a escanear.
     const auto cacheFile = getPluginCacheFile();
@@ -134,7 +136,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     presetBox.addItem("Musica cristiana - inspirado en Talento Divino", 13);
     presetBox.addItem("Musica cristiana - inspirado en Rey de Paz", 14);
     presetBox.addItem("Musica cristiana - inspirado en Los Corintios", 15);
-    presetBox.setSelectedId(1, juce::dontSendNotification);
+    presetBox.setSelectedId(juce::jlimit(1, 15, processor.getCurrentPresetId()), juce::dontSendNotification);
     presetBox.onChange = [this] { applyPreset(presetBox.getSelectedId()); };
     addAndMakeVisible(presetBox);
 
@@ -444,6 +446,7 @@ void NIQSTARCHAINAIEditor::applyAISettings(const juce::var& settings) {
 void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
     if (presetId <= 1)
         return;
+    processor.setCurrentPresetId(presetId);
     // Valores iniciales orientativos; no son replicas exactas de mezclas comerciales.
     const float presets[][10] = {
         { 0.0f, 85.0f, 1.0f, 2.5f, -20.0f, 2.6f, 0.08f, 0.22f, 0.08f, -1.0f }, // Balada pop
@@ -811,40 +814,45 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
 }
 
 void NIQSTARCHAINAIEditor::resized() {
-    const int w = getWidth(), h = getHeight();
-    title.setBounds(48, 20, 520, 36);
-    subtitle.setBounds(50, 57, 560, 17);
-    brand.setBounds(w - 250, 37, 210, 22);
-
-    presetLabel.setBounds(34, 119, 100, 24);
-    presetBox.setBounds(142, 115, w - 178, 31);
-    scanButton.setBounds(34, 150, 136, 25);
-    inventoryButton.setBounds(177, 150, 118, 25);
-    saveChainButton.setBounds(302, 150, 138, 25);
-    loadChainButton.setBounds(447, 150, 132, 25);
-    inputMeter.setBounds(32, 226, w - 64, 18);
-
+    // Diseno base 1280x920 escalado proporcionalmente para ocupar menos pantalla.
+    const float sx = (float) getWidth() / 1280.0f;
+    const float sy = (float) getHeight() / 920.0f;
+    auto place = [sx, sy](juce::Component& c, int x, int y, int w, int h) {
+        c.setBounds(juce::roundToInt(x * sx), juce::roundToInt(y * sy),
+                    juce::jmax(1, juce::roundToInt(w * sx)),
+                    juce::jmax(1, juce::roundToInt(h * sy)));
+    };
+    place(title, 48, 20, 520, 36);
+    place(subtitle, 50, 57, 560, 17);
+    place(brand, 1020, 37, 210, 22);
+    place(presetLabel, 34, 119, 100, 24);
+    place(presetBox, 142, 115, 1100, 31);
+    place(scanButton, 34, 150, 136, 25);
+    place(inventoryButton, 177, 150, 118, 25);
+    place(saveChainButton, 302, 150, 138, 25);
+    place(loadChainButton, 447, 150, 132, 25);
+    place(inputMeter, 32, 226, 1216, 18);
     const int groupStarts[] = {0, 2, 5, 8};
     const int groupCounts[] = {2, 3, 3, 2};
     const int gap = 12;
-    const int bayW = (w - 36 - gap * 3) / 4;
+    const int bayW = (1280 - 36 - gap * 3) / 4;
     for (int group = 0; group < 4; ++group) {
         const int x = 18 + group * (bayW + gap) + 10;
         const int innerW = bayW - 20;
         for (int local = 0; local < groupCounts[group]; ++local) {
             const int slot = groupStarts[group] + local;
             const int y = 356 + local * 112;
-            rackSelectors[(size_t)slot].setBounds(x, y, innerW - 2, 25);
-            rackBypass[(size_t)slot].setBounds(x, y + 31, 58, 23);
-            rackOpen[(size_t)slot].setBounds(x + 62, y + 31, 55, 23);
-            rackUp[(size_t)slot].setBounds(x + innerW - 46, y + 31, 21, 23);
-            rackDown[(size_t)slot].setBounds(x + innerW - 22, y + 31, 21, 23);
+            place(rackSelectors[(size_t)slot], x, y, innerW - 2, 25);
+            place(rackBypass[(size_t)slot], x, y + 31, 58, 23);
+            place(rackOpen[(size_t)slot], x + 62, y + 31, 55, 23);
+            place(rackUp[(size_t)slot], x + innerW - 46, y + 31, 21, 23);
+            place(rackDown[(size_t)slot], x + innerW - 22, y + 31, 21, 23);
         }
     }
-    autoMixButton.setBounds(32, h - 103, 130, 29);
-    aiPrompt.setBounds(174, h - 103, w - 510, 29);
-    aiSend.setBounds(w - 324, h - 103, 112, 29);
-    aiStatus.setBounds(32, h - 70, w - 64, 25);
+    place(autoMixButton, 32, 817, 130, 29);
+    place(aiPrompt, 174, 817, 596, 29);
+    place(aiSend, 956, 817, 112, 29);
+    place(aiStatus, 32, 850, 1216, 25);
 }
 void NIQSTARCHAINAIEditor::timerCallback() {
     const float rms = processor.getInputRmsDb();
