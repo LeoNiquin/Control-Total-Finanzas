@@ -23,9 +23,25 @@ public:
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
+
     juce::AudioProcessorValueTreeState parameters;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
+
 private:
-    juce::dsp::ProcessorChain<juce::dsp::Gain<float>, juce::dsp::IIR::Filter<float>, juce::dsp::Compressor<float>, juce::dsp::Reverb> chain;
+    using Filter = juce::dsp::IIR::Filter<float>;
+    juce::dsp::ProcessorChain<
+        juce::dsp::Gain<float>,
+        Filter,
+        Filter,
+        Filter,
+        juce::dsp::Compressor<float>,
+        juce::dsp::Reverb,
+        juce::dsp::Limiter<float>
+    > chain;
+
+    juce::AudioBuffer<float> delayBuffer;
+    int delayWritePosition = 0;
+    double currentSampleRate = 44100.0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NIQSTARCHAINAIProcessor)
 };
