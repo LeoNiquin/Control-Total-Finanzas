@@ -25,6 +25,7 @@ private:
     void saveChainPreset();
     void loadChainPreset();
     bool updatingRack = false;
+    bool rackBuildPending = false;
     juce::String pendingChainTweak;
     static constexpr int rackSlots = 10;
     std::array<juce::ComboBox, rackSlots> rackSelectors;
