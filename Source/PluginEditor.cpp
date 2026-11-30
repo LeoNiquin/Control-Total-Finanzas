@@ -713,8 +713,9 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.drawText("AUDIO FLOW", (int)w - 140, 204, 100, 16, juce::Justification::centredRight);
     g.setColour(juce::Colour(40, 61, 77));
     g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, w - 72, 7), 3.0f);
-    const float meterWidth = juce::jlimit(0.0f, w - 72.0f,
-        juce::jmap(processor.getInputPeakDb(), -60.0f, 0.0f, 0.0f, w - 72.0f));
+    const float meterLevel = juce::jlimit<float>(0.0f, 1.0f,
+        (processor.getInputPeakDb() + 60.0f) / 60.0f);
+    const float meterWidth = meterLevel * (w - 72.0f);
     g.setColour(processor.getInputPeakDb() > -3.0f ? juce::Colour(255, 100, 86) : juce::Colour(0, 220, 190));
     g.fillRoundedRectangle(juce::Rectangle<float>(36, 229, meterWidth, 7), 3.0f);
 
