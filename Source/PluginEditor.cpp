@@ -150,6 +150,15 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     };
     addAndMakeVisible(inventoryButton);
 
+    saveChainButton.setColour(juce::TextButton::buttonColourId, juce::Colour(42, 92, 112));
+    saveChainButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    saveChainButton.onClick = [this] { saveChainPreset(); };
+    addAndMakeVisible(saveChainButton);
+    loadChainButton.setColour(juce::TextButton::buttonColourId, juce::Colour(42, 92, 112));
+    loadChainButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    loadChainButton.onClick = [this] { loadChainPreset(); };
+    addAndMakeVisible(loadChainButton);
+
     inputMeter.setText("ENTRADA: esperando señal...", juce::dontSendNotification);
     inputMeter.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
     inputMeter.setColour(juce::Label::textColourId, juce::Colour(0, 225, 195));
@@ -692,8 +701,10 @@ void NIQSTARCHAINAIEditor::resized() {
     presetLabel.setBounds(30, 84, 105, 24);
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
     scanButton.setBounds(30, 474, 150, 24);
-    inventoryButton.setBounds(190, 474, 130, 24);
-    inputMeter.setBounds(340, 474, getWidth() - 370, 24);
+    inventoryButton.setBounds(168, 474, 112, 24);
+    saveChainButton.setBounds(288, 474, 142, 24);
+    loadChainButton.setBounds(438, 474, 138, 24);
+    inputMeter.setBounds(584, 474, getWidth() - 614, 24);
     const int rackY = 501;
     const int rackRowH = 19;
     for (int slot = 0; slot < rackSlots; ++slot) {
@@ -760,4 +771,80 @@ void NIQSTARCHAINAIEditor::runAutoMix() {
         juce::String(rms, 1) + " dBFS | Pico: " + juce::String(peak, 1) +
         " dBFS. Ajuste inicial automatico; escucha y termina de afinar segun la voz y la cancion.",
         juce::dontSendNotification);
+}
+
+
+void NIQSTARCHAINAIEditor::saveChainPreset() {
+    juce::FileChooser chooser("Guardar cadena NIQ", juce::File::getSpecialLocation(
+        juce::File::userDocumentsDirectory).getChildFile("NIQ Chain.xml"), "*.xml");
+    auto safeThis = juce::Component::SafePointer<NIQSTARCHAINAIEditor>(this);
+    chooser.launchAsync(juce::FileBrowserComponent::saveMode |
+                        juce::FileBrowserComponent::canSelectFiles |
+                        juce::FileBrowserComponent::warnAboutOverwriting,
+        [safeThis, chooserPtr = std::make_shared<juce::FileChooser>(std::move(chooser))](const juce::FileChooser&) {
+            if (safeThis == nullptr) return;
+            const auto file = chooserPtr->getResult();
+            if (!file.getFullPathName().isNotEmpty()) return;
+            juce::XmlElement root("NIQ_CHAIN");
+            root.setAttribute("version", 1);
+            const auto available = safeThis->knownPlugins.getTypes();
+            for (int slot = 0; slot < rackSlots; ++slot) {
+                const int itemId = safeThis->rackSelectors[(size_t) slot].getSelectedId();
+                if (itemId <= 1 || itemId - 2 >= available.size()) continue;
+                const auto& d = available.getReference(itemId - 2);
+                auto* node = root.createNewChildElement("PLUGIN");
+                node->setAttribute("name", d.name);
+                node->setAttribute("manufacturer", d.manufacturerName);
+                node->setAttribute("identifier", d.fileOrIdentifier);
+                node->setAttribute("format", d.pluginFormatName);
+                node->setAttribute("enabled", safeThis->rackBypass[(size_t) slot].getToggleState());
+            }
+            if (root.writeTo(file))
+                safeThis->aiStatus.setText("Cadena guardada: " + file.getFileName(), juce::dontSendNotification);
+            else
+                safeThis->aiStatus.setText("No se pudo guardar la cadena. Revisa permisos y ruta.", juce::dontSendNotification);
+        });
+}
+
+void NIQSTARCHAINAIEditor::loadChainPreset() {
+    juce::FileChooser chooser("Cargar cadena NIQ", juce::File::getSpecialLocation(
+        juce::File::userDocumentsDirectory), "*.xml");
+    auto safeThis = juce::Component::SafePointer<NIQSTARCHAINAIEditor>(this);
+    chooser.launchAsync(juce::FileBrowserComponent::openMode |
+                        juce::FileBrowserComponent::canSelectFiles,
+        [safeThis, chooserPtr = std::make_shared<juce::FileChooser>(std::move(chooser))](const juce::FileChooser&) {
+            if (safeThis == nullptr) return;
+            const auto file = chooserPtr->getResult();
+            if (!file.existsAsFile()) return;
+            std::unique_ptr<juce::XmlElement> root(juce::XmlDocument::parse(file));
+            if (root == nullptr || !root->hasTagName("NIQ_CHAIN")) {
+                safeThis->aiStatus.setText("Archivo no valido: selecciona una cadena NIQ en formato XML.", juce::dontSendNotification);
+                return;
+            }
+            const auto available = safeThis->knownPlugins.getTypes();
+            juce::Array<juce::PluginDescription> selected;
+            juce::Array<bool> enabled;
+            for (auto* node = root->getFirstChildElement(); node != nullptr; node = node->getNextElement()) {
+                if (!node->hasTagName("PLUGIN")) continue;
+                const auto identifier = node->getStringAttribute("identifier");
+                const auto name = node->getStringAttribute("name");
+                const auto manufacturer = node->getStringAttribute("manufacturer");
+                bool found = false;
+                for (const auto& d : available) {
+                    if (d.fileOrIdentifier == identifier && d.name == name &&
+                        d.manufacturerName == manufacturer) {
+                        selected.add(d);
+                        enabled.add(node->getBoolAttribute("enabled", true));
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found)
+                    safeThis->aiStatus.setText("Falta instalar o escanear el plugin: " + name, juce::dontSendNotification);
+            }
+            safeThis->populateRack(selected);
+            for (int i = 0; i < juce::jmin(enabled.size(), rackSlots); ++i)
+                safeThis->rackBypass[(size_t) i].setToggleState(enabled[i], juce::dontSendNotification);
+            safeThis->rebuildRack();
+        });
 }
