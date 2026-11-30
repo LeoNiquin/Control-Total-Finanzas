@@ -191,7 +191,10 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                     safeThis->knownPlugins.addType(description);
                 safeThis->pluginInventory.setText(report, juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
-                safeThis->aiStatus.setText("Plugins detectados. Selecciona un preset para intentar cargar su cadena VST3.", juce::dontSendNotification);
+                safeThis->aiStatus.setText("Plugins detectados. Preparando la cadena del preset seleccionado...", juce::dontSendNotification);
+                const int activePreset = safeThis->presetBox.getSelectedId();
+                if (activePreset > 1)
+                    safeThis->loadPresetPlugins(activePreset);
             }
         });
     });
@@ -354,59 +357,101 @@ void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
 
 
 void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
+    if (presetId <= 1)
+        return;
+
     const auto available = knownPlugins.getTypes();
     if (available.isEmpty()) {
-        aiStatus.setText("Primero pulsa ESCANEAR VST3. El preset interno ya esta activo.", juce::dontSendNotification);
+        aiStatus.setText("Buscando automaticamente tus plugins VST3 para este preset...", juce::dontSendNotification);
+        scanInstalledPlugins();
         return;
     }
 
-    juce::StringArray roleKeywords;
-    roleKeywords.add("eq|equalizer|pro-q|renaissance eq");
-    roleKeywords.add("compress|comp|cla-76|pro-c|renaissance compressor");
-    roleKeywords.add("de-ess|deess|sibilance|sibil");
-    roleKeywords.add("auto-tune|autotune|melodyne|waves tune|pitch");
-    roleKeywords.add("reverb|room|verb");
+    struct PluginRole {
+        juce::String label;
+        juce::String keywords;
+        bool optionalForStyle;
+    };
+
+    // Orden recomendado para voz: afinacion, limpieza tonal, sibilancias,
+    // control dinamico y finalmente efectos de espacio.
+    juce::Array<PluginRole> roles;
+    roles.add({ "Afinacion", "autotune|auto-tune|melodyne|waves tune|pitch correction|graillon", false });
+    roles.add({ "EQ", "pro-q|equalizer|equaliser|renaissance eq|fabfilter eq", false });
+    roles.add({ "De-Esser", "de-esser|deesser|deess|sibilance", false });
+    roles.add({ "Compresor", "compressor|compress|cla-76|r-vox|pro-c|1176|la-2a", false });
+    roles.add({ "Saturacion", "saturator|saturation|exciter|decapitator|tape", true });
     if (presetId == 3 || presetId == 4 || presetId == 7 || presetId == 9 || presetId == 11)
-        roleKeywords.add("delay|echo");
-    if (presetId == 3 || presetId == 4 || presetId == 7)
-        roleKeywords.add("satur|exciter|tape");
+        roles.add({ "Delay", "delay|echo|h-delay|echoboy", true });
+    roles.add({ "Reverb", "reverb|valhalla|room|plate|verb", false });
 
     juce::Array<juce::PluginDescription> selected;
     juce::StringArray usedIds;
-    for (const auto& role : roleKeywords) {
+    juce::StringArray roleReport;
+
+    for (const auto& role : roles) {
         juce::StringArray terms;
-        terms.addTokens(role, "|", "");
-        for (const auto& description : available) {
+        terms.addTokens(role.keywords, "|", "");
+        int bestScore = 0;
+        int bestIndex = -1;
+
+        for (int i = 0; i < available.size(); ++i) {
+            const auto& description = available.getReference(i);
+            if (description.isInstrument)
+                continue;
+
             const auto identity = description.fileOrIdentifier + "|" + description.name;
             if (usedIds.contains(identity))
                 continue;
+
+            const auto name = description.name.toLowerCase();
             const auto searchable = (description.name + " " + description.category + " " +
                                      description.manufacturerName).toLowerCase();
-            bool matches = false;
-            for (const auto& term : terms)
-                if (searchable.contains(term.toLowerCase())) { matches = true; break; }
-            if (matches) {
-                selected.add(description);
-                usedIds.add(identity);
-                break;
+            int score = 0;
+            for (const auto& term : terms) {
+                const auto key = term.toLowerCase();
+                if (name == key) score = juce::jmax(score, 120);
+                else if (name.contains(key)) score = juce::jmax(score, 90);
+                else if (searchable.contains(key)) score = juce::jmax(score, 55);
             }
+
+            // Preferir procesadores conocidos por su funcion, sin depender de una marca concreta.
+            if (role.label == "EQ" && (name.contains("pro-q") || name.contains("equalizer"))) score += 15;
+            if (role.label == "Compresor" && (name.contains("compressor") || name.contains("cla-76"))) score += 15;
+            if (role.label == "Afinacion" && (name.contains("autotune") || name.contains("auto-tune") || name.contains("melodyne"))) score += 15;
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        if (bestIndex >= 0 && bestScore > 0) {
+            const auto& chosen = available.getReference(bestIndex);
+            selected.add(chosen);
+            usedIds.add(chosen.fileOrIdentifier + "|" + chosen.name);
+            roleReport.add(role.label + ": " + chosen.name);
         }
     }
 
     if (selected.isEmpty()) {
-        aiStatus.setText("No encontre VST3 de EQ/compresion/efectos con nombres reconocibles. Sigue activo el procesamiento interno.", juce::dontSendNotification);
+        aiStatus.setText("No encontre efectos VST3 reconocibles. El preset interno sigue activo; revisa que tus plugins esten instalados como VST3.", juce::dontSendNotification);
         return;
     }
 
     scanButton.setEnabled(false);
-    aiStatus.setText("Cargando " + juce::String(selected.size()) + " VST3 en la cadena...", juce::dontSendNotification);
+    aiStatus.setText("Armando cadena externa: " + roleReport.joinIntoString("  |  "), juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
     auto* processorPtr = &processor;
-    juce::Thread::launch([safeThis, processorPtr, selected, presetId]() {
+    juce::Thread::launch([safeThis, processorPtr, selected, presetId, roleReport]() {
         const auto result = processorPtr->loadExternalPluginChain(selected, presetId);
-        juce::MessageManager::callAsync([safeThis, result]() {
+        juce::MessageManager::callAsync([safeThis, result, roleReport]() {
             if (safeThis != nullptr) {
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
+                safeThis->pluginInventory.setText("CADENA DEL PRESET\n" + roleReport.joinIntoString("\n") +
+                                                   "\n\nPlugins VST3 detectados: " +
+                                                   juce::String(safeThis->knownPlugins.getTypes().size()),
+                                                   juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
             }
         });
