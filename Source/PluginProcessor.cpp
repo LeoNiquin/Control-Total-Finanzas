@@ -256,7 +256,12 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
                 parameter->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, value));
         }
 
-        if (descriptionIndex < pluginStates.size() && pluginStates[descriptionIndex].isNotEmpty()) {\n            juce::MemoryBlock savedState;\n            if (savedState.fromBase64Encoding(pluginStates[descriptionIndex]))\n                instance->setStateInformation(savedState.getData(), (int) savedState.getSize());\n        }\n        instance->prepareToPlay(currentSampleRate, currentBlockSize);
+        if (descriptionIndex < pluginStates.size() && pluginStates[descriptionIndex].isNotEmpty()) {
+            juce::MemoryBlock savedState;
+            if (savedState.fromBase64Encoding(pluginStates[descriptionIndex]))
+                instance->setStateInformation(savedState.getData(), (int) savedState.getSize());
+        }
+        instance->prepareToPlay(currentSampleRate, currentBlockSize);
         loadedNames.add(description.name);
         newChain.push_back(std::move(instance));
     }
