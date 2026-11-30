@@ -546,7 +546,7 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
     // efectos compatibles. Asi nunca queda sonando por accidente la cadena del preset previo.
     scanButton.setEnabled(false);
     const auto plannedChain = selected.isEmpty()
-        ? juce::String("No se encontraron VST3 compatibles. Se aplicara solo el DSP interno; revisa los efectos faltantes.")
+        ? juce::String("No se encontraron VST3 compatibles. El rack quedara vacio hasta instalar y escanear efectos VST3.")
         : "Cargando " + juce::String(selected.size()) + " efectos VST3 para este estilo: " + roleReport.joinIntoString("  |  ");
     aiStatus.setText(plannedChain, juce::dontSendNotification);
     juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
@@ -555,9 +555,10 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
         const auto result = processorPtr->loadExternalPluginChain(selected, presetId);
         juce::MessageManager::callAsync([safeThis, result, roleReport]() {
             if (safeThis != nullptr) {
+                safeThis->syncRackPluginIndices();
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
                 safeThis->pluginInventory.setText("CADENA DEL PRESET\n" +
-                    (roleReport.isEmpty() ? juce::String("Sin efectos externos compatibles; se usa el procesamiento interno.")
+                    (roleReport.isEmpty() ? juce::String("Sin efectos VST3 compatibles; no se aplico una cadena externa.")
                                           : roleReport.joinIntoString("\n")) +
                     "\n\nPlugins VST3 detectados: " +
                     juce::String(safeThis->knownPlugins.getTypes().size()),
