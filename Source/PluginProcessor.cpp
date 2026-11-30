@@ -97,6 +97,8 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const auto delayWet = parameters.getRawParameterValue("delay")->load();
     const auto output = parameters.getRawParameterValue("output")->load();
 
+    // El control INPUT debe alimentar los VST3 del rack; antes se aplicaba
+    // despues del rack, por lo que los plugins externos recibian un nivel sin ajustar.
     chain.get<0>().setGainDecibels(input);
     chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, (double) hpf);
     chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(currentSampleRate, 250.0, 0.707,
@@ -112,11 +114,14 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     rp.dryLevel = 1.0f - wet * .25f;
     rp.width = 1.0f;
     chain.get<5>().setParameters(rp);
-    chain.get<0>().setGainDecibels(input);
     outputGain.setGainDecibels(output);
 
-    // El rack VST3 es la primera etapa de la ruta de audio: cada modulo recibe
-    // la salida del anterior, en el orden visible de los diez espacios.
+    // Etapa INPUT real antes del rack: los VST3 reciben la señal al nivel elegido.
+    juce::dsp::AudioBlock<float> block(buffer);
+    auto context = juce::dsp::ProcessContextReplacing<float>(block);
+    chain.get<0>().process(context);
+
+    // Cada VST3 recibe la salida del anterior, respetando el orden visible del rack.
     {
         juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
@@ -128,8 +133,12 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
-    juce::dsp::AudioBlock<float> block(buffer);
-    chain.process(juce::dsp::ProcessContextReplacing<float>(block));
+    // El tono y la dinamica internos se aplican despues de los inserts externos.
+    chain.get<1>().process(context);
+    chain.get<2>().process(context);
+    chain.get<3>().process(context);
+    chain.get<4>().process(context);
+    chain.get<5>().process(context);
 
     // Gentle post-chain saturation with a dry/wet blend.
     if (saturation > 0.001f) {
