@@ -35,10 +35,11 @@ private:
         Filter,
         Filter,
         juce::dsp::Compressor<float>,
-        juce::dsp::Reverb,
-        juce::dsp::Limiter<float>
+        juce::dsp::Reverb
     > chain;
 
+    juce::dsp::Gain<float> outputGain;
+    juce::dsp::Limiter<float> outputLimiter;
     juce::AudioBuffer<float> delayBuffer;
     int delayWritePosition = 0;
     double currentSampleRate = 44100.0;
