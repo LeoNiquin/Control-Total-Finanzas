@@ -27,6 +27,8 @@ private:
     static constexpr int rackSlots = 10;
     std::array<juce::ComboBox, rackSlots> rackSelectors;
     std::array<juce::ToggleButton, rackSlots> rackBypass;
+    std::array<juce::TextButton, rackSlots> rackOpen;
+    std::array<int, rackSlots> rackPluginIndices {};
     std::array<juce::TextButton, rackSlots> rackUp, rackDown;
     NIQSTARCHAINAIProcessor& processor;
     juce::Label title, subtitle, brand, aiStatus, presetLabel, inputMeter;
