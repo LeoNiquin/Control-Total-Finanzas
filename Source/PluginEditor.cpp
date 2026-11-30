@@ -145,7 +145,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     inventoryButton.onClick = [this] {
         const auto report = pluginInventory.getText().isEmpty()
             ? juce::String("Todavia no has escaneado plugins VST3.") : pluginInventory.getText();
-        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::Info,
+        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon,
             "Plugins VST3 detectados", report, "Cerrar", this);
     };
     addAndMakeVisible(inventoryButton);
