@@ -602,6 +602,27 @@ void NIQSTARCHAINAIEditor::populateRack(const juce::Array<juce::PluginDescriptio
     updatingRack = false;
 }
 
+void NIQSTARCHAINAIEditor::syncRackPluginIndices() {
+    rackPluginIndices.fill(-1);
+    const auto available = knownPlugins.getTypes();
+    const auto loaded = processor.getExternalPluginDescriptions();
+    std::vector<bool> used((size_t) loaded.size(), false);
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const int itemId = rackSelectors[(size_t) slot].getSelectedId();
+        if (itemId <= 1 || itemId - 2 >= available.size()) continue;
+        const auto& wanted = available.getReference(itemId - 2);
+        for (int index = 0; index < loaded.size(); ++index) {
+            if (!used[(size_t) index] &&
+                loaded.getReference(index).fileOrIdentifier == wanted.fileOrIdentifier &&
+                loaded.getReference(index).name == wanted.name) {
+                rackPluginIndices[(size_t) slot] = index;
+                used[(size_t) index] = true;
+                break;
+            }
+        }
+    }
+}
+
 void NIQSTARCHAINAIEditor::rebuildRack() {
     juce::Array<juce::PluginDescription> selected;
     juce::Array<bool> enabled;
@@ -644,6 +665,7 @@ void NIQSTARCHAINAIEditor::rebuildRack() {
         const auto result = processorPtr->loadExternalPluginChain(selected, presetId, enabled, states);
         juce::MessageManager::callAsync([safeThis, result]() {
             if (safeThis != nullptr) {
+                safeThis->syncRackPluginIndices();
                 safeThis->aiStatus.setText(result, juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
             }
