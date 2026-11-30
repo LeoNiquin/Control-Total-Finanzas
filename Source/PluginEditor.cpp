@@ -146,9 +146,11 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
         if (total == 0)
             report << "No se encontraron VST3. Comprueba que esten instalados en las carpetas VST3 de Windows.";
 
-        juce::MessageManager::callAsync([safeThis, report, discovered = std::move(discovered)]() mutable {
+        juce::MessageManager::callAsync([safeThis, report, descriptions]() {
             if (safeThis != nullptr) {
-                safeThis->knownPlugins = std::move(discovered);
+                safeThis->knownPlugins.clear();
+                for (const auto& description : descriptions)
+                    safeThis->knownPlugins.addType(description);
                 safeThis->pluginInventory.setText(report, juce::dontSendNotification);
                 safeThis->scanButton.setEnabled(true);
                 safeThis->aiStatus.setText("Plugins detectados. El siguiente paso es habilitar su carga y procesamiento en el rack.", juce::dontSendNotification);
