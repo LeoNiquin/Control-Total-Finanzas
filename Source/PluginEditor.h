@@ -30,6 +30,8 @@ private:
     juce::ComboBox presetBox;
     juce::TextEditor aiPrompt;
     juce::TextButton aiSend { "APLICAR IA" };
+    juce::TextButton autoMixButton { "MEZCLA MI VOZ" };
+    void runAutoMix();
     juce::TextButton scanButton { "ESCANEAR VST3" };
     juce::TextEditor pluginInventory;
     juce::KnownPluginList knownPlugins;
