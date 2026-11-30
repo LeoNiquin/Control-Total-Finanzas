@@ -494,7 +494,7 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
     // Orden recomendado para voz: afinacion, limpieza tonal, sibilancias,
     // control dinamico y finalmente efectos de espacio.
     juce::Array<PluginRole> roles;
-    roles.add({ "Afinacion", "autotune|auto-tune|antares|melodyne|waves tune|pitch correction|graillon|pitcher|revoice", false });
+    roles.add({ "Afinacion", "autotune|auto-tune|antares|melodyne|waves tune|waves real-time|pitch correction|pitch-correction|graillon|pitcher|revoice|mautopitch|m-auto-pitch|meta tune|metatune|crispytuner|crispy tuner|bx_crispytuner|auburn sounds|tuner|pitch shifter", false });
     roles.add({ "EQ", "pro-q|equalizer|equaliser|renaissance eq|fabfilter eq|waves q|f6|parametric eq|channel eq", false });
     roles.add({ "De-Esser", "de-esser|deesser|deess|sibilance|pro-ds|waves sibilance", false });
     roles.add({ "Compresor", "compressor|compress|cla-76|cla-2a|r-vox|renaissance vox|pro-c|1176|la-2a|ssl comp|api-2500|waves vocal", false });
@@ -536,7 +536,7 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
             // Preferir procesadores conocidos por su funcion, sin depender de una marca concreta.
             if (role.label == "EQ" && (name.contains("pro-q") || name.contains("equalizer"))) score += 15;
             if (role.label == "Compresor" && (name.contains("compressor") || name.contains("cla-76"))) score += 15;
-            if (role.label == "Afinacion" && (name.contains("autotune") || name.contains("auto-tune") || name.contains("melodyne"))) score += 15;
+            if (role.label == "Afinacion" && (name.contains("autotune") || name.contains("auto-tune") || name.contains("melodyne") || name.contains("waves tune") || name.contains("graillon") || name.contains("mautopitch") || name.contains("crispytuner"))) score += 25;
 
             if (score > bestScore) {
                 bestScore = score;
