@@ -496,7 +496,7 @@ void NIQSTARCHAINAIEditor::resized() {
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
     scanButton.setBounds(30, 474, 150, 28);
     pluginInventory.setBounds(190, 474, getWidth() - 220, 112);
-    aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 350, 28);
+    aiPrompt.setBounds(150, getHeight() - 91, getWidth() - 474, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
     aiStatus.setBounds(30, getHeight() - 58, getWidth() - 60, 24);
 }
