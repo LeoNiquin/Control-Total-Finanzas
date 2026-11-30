@@ -814,7 +814,10 @@ void NIQSTARCHAINAIEditor::saveChainPreset() {
                 node->setAttribute("manufacturer", d.manufacturerName);
                 node->setAttribute("identifier", d.fileOrIdentifier);
                 node->setAttribute("format", d.pluginFormatName);
-                node->setAttribute("enabled", safeThis->rackBypass[(size_t) slot].getToggleState());\n                const int pluginIndex = safeThis->rackPluginIndices[(size_t) slot];\n                if (pluginIndex >= 0)\n                    node->setAttribute("state", safeThis->processor.getExternalPluginStateBase64(pluginIndex));
+                node->setAttribute("enabled", safeThis->rackBypass[(size_t) slot].getToggleState());
+                const int pluginIndex = safeThis->rackPluginIndices[(size_t) slot];
+                if (pluginIndex >= 0)
+                    node->setAttribute("state", safeThis->processor.getExternalPluginStateBase64(pluginIndex));
             }
             if (root.writeTo(file))
                 safeThis->aiStatus.setText("Cadena guardada: " + file.getFileName(), juce::dontSendNotification);
