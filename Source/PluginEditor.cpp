@@ -465,14 +465,14 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
     // Orden recomendado para voz: afinacion, limpieza tonal, sibilancias,
     // control dinamico y finalmente efectos de espacio.
     juce::Array<PluginRole> roles;
-    roles.add({ "Afinacion", "autotune|auto-tune|melodyne|waves tune|pitch correction|graillon", false });
-    roles.add({ "EQ", "pro-q|equalizer|equaliser|renaissance eq|fabfilter eq", false });
-    roles.add({ "De-Esser", "de-esser|deesser|deess|sibilance", false });
-    roles.add({ "Compresor", "compressor|compress|cla-76|r-vox|pro-c|1176|la-2a", false });
-    roles.add({ "Saturacion", "saturator|saturation|exciter|decapitator|tape", true });
+    roles.add({ "Afinacion", "autotune|auto-tune|antares|melodyne|waves tune|pitch correction|graillon|pitcher|revoice", false });
+    roles.add({ "EQ", "pro-q|equalizer|equaliser|renaissance eq|fabfilter eq|waves q|f6|parametric eq|channel eq", false });
+    roles.add({ "De-Esser", "de-esser|deesser|deess|sibilance|pro-ds|waves sibilance", false });
+    roles.add({ "Compresor", "compressor|compress|cla-76|cla-2a|r-vox|renaissance vox|pro-c|1176|la-2a|ssl comp|api-2500|waves vocal", false });
+    roles.add({ "Saturacion", "saturator|saturation|exciter|decapitator|saturn|j37|tape", true });
     if (presetId == 3 || presetId == 4 || presetId == 7 || presetId == 9 || presetId == 11)
-        roles.add({ "Delay", "delay|echo|h-delay|echoboy", true });
-    roles.add({ "Reverb", "reverb|valhalla|room|plate|verb", false });
+        roles.add({ "Delay", "delay|echo|h-delay|echoboy|super tap", true });
+    roles.add({ "Reverb", "reverb|valhalla|h-reverb|rverb|trueverb|room|plate|verb", false });
 
     juce::Array<juce::PluginDescription> selected;
     juce::StringArray usedIds;
