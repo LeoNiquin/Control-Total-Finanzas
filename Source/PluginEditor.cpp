@@ -48,12 +48,23 @@ public:
     }
 };
 NIQMetalKnobLookAndFeel& niqMetalLook() { static NIQMetalKnobLookAndFeel look; return look; }
+juce::File getPluginCacheFile() {
+    auto folder = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("NIQStarChainAI");
+    folder.createDirectory();
+    return folder.getChildFile("VST3Cache.xml");
+}
 }
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
     setSize(1120, 1020);
     startTimerHz(12);
+    // Cargar inventario persistente: abrir/cambiar presets no debe volver a escanear.
+    const auto cacheFile = getPluginCacheFile();
+    if (cacheFile.existsAsFile()) {
+        std::unique_ptr<juce::XmlElement> cacheXml(juce::XmlDocument::parse(cacheFile));
+        if (cacheXml != nullptr) knownPlugins.recreateFromXml(*cacheXml);
+    }
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
     title.setJustificationType(juce::Justification::centred);
@@ -242,6 +253,7 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
         }
 
         auto descriptions = discovered.getTypes();
+        if (auto cacheXml = discovered.createXml()) cacheXml->writeTo(getPluginCacheFile());
         total = descriptions.size();
         report << "ESCANEO TERMINADO: " << total << " plugin(s) VST3 encontrados.\n\n";
         for (const auto& desc : descriptions)
@@ -427,7 +439,7 @@ void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
             parameter->setValueNotifyingHost(normalised);
         }
     }
-    aiStatus.setText("Preset DSP aplicado. Buscando VST3 compatibles para armar la cadena...", juce::dontSendNotification);
+    aiStatus.setText("Preset DSP aplicado. Usando inventario VST3 guardado; sin nuevo escaneo.", juce::dontSendNotification);
     loadPresetPlugins(presetId);
 }
 
@@ -438,8 +450,7 @@ void NIQSTARCHAINAIEditor::loadPresetPlugins(int presetId) {
 
     const auto available = knownPlugins.getTypes();
     if (available.isEmpty()) {
-        aiStatus.setText("Buscando automaticamente tus plugins VST3 para este preset...", juce::dontSendNotification);
-        scanInstalledPlugins();
+        aiStatus.setText("No hay inventario VST3. Pulsa ESCANEAR VST3 una vez; luego los presets usaran la lista guardada.", juce::dontSendNotification);
         return;
     }
 
@@ -865,6 +876,10 @@ void NIQSTARCHAINAIEditor::loadChainPreset() {
                 return;
             }
             const auto available = safeThis->knownPlugins.getTypes();
+            if (available.isEmpty()) {
+                safeThis->aiStatus.setText("Primero escanea tus VST3 una vez. El inventario quedara guardado para futuras cargas.", juce::dontSendNotification);
+                return;
+            }
             juce::Array<juce::PluginDescription> selected;
             juce::Array<bool> enabled;
             juce::Array<juce::String> pluginStates;
