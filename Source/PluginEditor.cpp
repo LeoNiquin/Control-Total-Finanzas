@@ -28,10 +28,12 @@ public:
         g.strokePath(active,juce::PathStrokeType(3.8f));
         juce::Path pointer; pointer.addRoundedRectangle(-2.2f,-faceR*0.73f,4.4f,faceR*0.40f,2.0f);
         g.fillPath(pointer,juce::AffineTransform::rotation(angle).translated(cx,cy));
+        juce::Path highlight;
+        highlight.addArc(cx-faceR*0.68f,cy-faceR*0.70f,faceR*1.36f,faceR*1.36f,
+                         juce::MathConstants<float>::pi*1.18f,
+                         juce::MathConstants<float>::pi*1.82f);
         g.setColour(juce::Colours::white.withAlpha(0.13f));
-        g.drawEllipticalArc(cx-faceR*0.68f,cy-faceR*0.70f,faceR*1.36f,faceR*1.36f,
-                            juce::MathConstants<float>::pi*1.18f,
-                            juce::MathConstants<float>::pi*1.82f,2.0f);
+        g.strokePath(highlight,juce::PathStrokeType(2.0f));
     }
     void drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour& colour,
                               bool highlighted, bool down) override {
