@@ -11,13 +11,17 @@ private:
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     void setupSlider(juce::Slider&, juce::Label&, const juce::String&);
     void askLocalAI();
+    void askOnlineAI();
+    void askAI();
     void applyAISettings(const juce::var& settings);
     void applyPreset(int presetId);
     NIQSTARCHAINAIProcessor& processor;
     juce::Label title, subtitle, brand, aiStatus, presetLabel;
     juce::ComboBox presetBox;
     juce::TextEditor aiPrompt;
-    juce::TextButton aiSend { "MEJORAR CON IA LOCAL" };
+    juce::ComboBox aiMode;
+    juce::TextEditor apiKey;
+    juce::TextButton aiSend { "APLICAR IA" };
     juce::Slider input, hpf, loweq, presence, threshold, ratio, saturation, reverb, delay, output;
     juce::Label inputLabel, hpfLabel, loweqLabel, presenceLabel, thresholdLabel, ratioLabel,
                 saturationLabel, reverbLabel, delayLabel, outputLabel;
