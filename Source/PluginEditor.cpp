@@ -763,11 +763,11 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(9)));
     g.drawText("MEDICION EN TIEMPO REAL", (int)w - 245, 211, 205, 15, juce::Justification::centredRight);
     const float level = juce::jlimit(0.0f, 1.0f, (processor.getInputPeakDb() + 60.0f) / 60.0f);
-    auto track = juce::Rectangle<float>(32, 235, w - 64, 8);
+    auto track = juce::Rectangle<float>(32, 249, w - 64, 6);
     g.setColour(juce::Colour(5, 13, 21)); g.fillRoundedRectangle(track, 4);
     juce::ColourGradient mg(cyan, 32, 0, juce::Colour(0, 115, 139), w - 32, 0, false);
     g.setGradientFill(mg);
-    if (level > .001f) g.fillRoundedRectangle(juce::Rectangle<float>(32, 235, (w - 64) * level, 8), 4);
+    if (level > .001f) g.fillRoundedRectangle(juce::Rectangle<float>(32, 249, (w - 64) * level, 6), 3);
     g.setColour(juce::Colour(255, 105, 85).withAlpha(.9f));
     if (processor.getInputPeakDb() > -3.0f) g.fillEllipse(20, 214, 7, 7);
 
@@ -822,7 +822,7 @@ void NIQSTARCHAINAIEditor::resized() {
     inventoryButton.setBounds(177, 150, 118, 25);
     saveChainButton.setBounds(302, 150, 138, 25);
     loadChainButton.setBounds(447, 150, 132, 25);
-    inputMeter.setBounds(32, 228, w - 64, 18);
+    inputMeter.setBounds(32, 226, w - 64, 18);
     const int rackY = 333, rowH = 40;
     for (int i = 0; i < rackSlots; ++i) {
         const int y = rackY + i * rowH;
