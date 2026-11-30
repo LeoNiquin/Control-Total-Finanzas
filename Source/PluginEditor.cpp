@@ -177,7 +177,7 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
             };
             for (const auto& path : extraPaths) {
                 const juce::File folder(path);
-                if (folder.isDirectory() && !locations.getPaths().contains(folder.getFullPathName()))
+                if (folder.isDirectory())
                     locations.add(folder.getFullPathName());
             }
             juce::PluginDirectoryScanner scanner(discovered, *format, locations, true,
