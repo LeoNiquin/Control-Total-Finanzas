@@ -195,8 +195,11 @@ void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
                 safeThis->scanButton.setEnabled(true);
                 safeThis->aiStatus.setText("Plugins detectados. Preparando la cadena del preset seleccionado...", juce::dontSendNotification);
                 const int activePreset = safeThis->presetBox.getSelectedId();
-                if (activePreset > 1)
+                if (activePreset > 1 && !descriptions.isEmpty()) {
                     safeThis->loadPresetPlugins(activePreset);
+                } else if (activePreset > 1) {
+                    safeThis->aiStatus.setText("No se encontraron plugins VST3. El preset interno sigue funcionando; instala o revisa tus efectos VST3.", juce::dontSendNotification);
+                }
             }
         });
     });
