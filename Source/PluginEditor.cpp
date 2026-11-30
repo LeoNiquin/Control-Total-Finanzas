@@ -49,10 +49,14 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     addAndMakeVisible(presetLabel);
     presetBox.addItem("Selecciona un preset...", 1);
     presetBox.addItem("Balada pop romantica - inspirado en Luis Fonsi", 2);
-    presetBox.addItem("Reggaeton urbano - Farruko / Daddy Yankee", 3);
-    presetBox.addItem("Cumbia peruana - Agua Marina", 4);
-    presetBox.addItem("EDM vocal - Alan Walker", 5);
-    presetBox.addItem("Voz limpia de estudio", 6);
+    presetBox.addItem("Reggaeton urbano - Daddy Yankee", 3);
+    presetBox.addItem("Reggaeton melodico - Farruko", 4);
+    presetBox.addItem("Bachata romantica - inspirado en Romeo Santos", 5);
+    presetBox.addItem("Cumbia peruana - Agua Marina", 6);
+    presetBox.addItem("EDM vocal - inspirado en Alan Walker", 7);
+    presetBox.addItem("Huayno peruano cajamarquino", 8);
+    presetBox.addItem("Salay peruano", 9);
+    presetBox.addItem("Voz limpia de estudio", 10);
     presetBox.setSelectedId(1, juce::dontSendNotification);
     presetBox.onChange = [this] { applyPreset(presetBox.getSelectedId()); };
     addAndMakeVisible(presetBox);
@@ -162,15 +166,19 @@ void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
         return;
     // Valores iniciales orientativos; no son replicas exactas de mezclas comerciales.
     const float presets[][10] = {
-        { 0.0f, 85.0f, 1.0f, 2.5f, -20.0f, 2.6f, 0.08f, 0.22f, 0.08f, -1.0f },
-        { 1.0f, 95.0f, 1.5f, 3.5f, -16.0f, 3.8f, 0.18f, 0.10f, 0.24f, -1.5f },
-        { 0.0f, 75.0f, 1.8f, 2.0f, -18.0f, 3.0f, 0.12f, 0.18f, 0.12f, -1.0f },
-        { 0.0f, 100.0f, -0.5f, 2.0f, -22.0f, 2.4f, 0.10f, 0.30f, 0.18f, -1.0f },
-        { 0.0f, 80.0f, 0.0f, 1.5f, -18.0f, 2.5f, 0.03f, 0.08f, 0.0f, -1.0f }
+        { 0.0f, 85.0f, 1.0f, 2.5f, -20.0f, 2.6f, 0.08f, 0.22f, 0.08f, -1.0f }, // Balada pop
+        { 1.0f, 95.0f, 1.5f, 3.5f, -16.0f, 3.8f, 0.18f, 0.10f, 0.24f, -1.5f }, // Reggaeton clasico
+        { 0.5f, 100.0f, 1.0f, 3.0f, -17.0f, 3.4f, 0.20f, 0.08f, 0.20f, -1.2f }, // Reggaeton melodico
+        { 0.0f, 80.0f, 1.5f, 2.2f, -21.0f, 2.5f, 0.06f, 0.28f, 0.12f, -1.0f }, // Bachata
+        { 0.0f, 75.0f, 1.8f, 2.0f, -18.0f, 3.0f, 0.12f, 0.18f, 0.12f, -1.0f }, // Cumbia
+        { 0.0f, 100.0f, -0.5f, 2.0f, -22.0f, 2.4f, 0.10f, 0.30f, 0.18f, -1.0f }, // EDM
+        { 0.0f, 110.0f, 1.2f, 2.8f, -20.0f, 2.8f, 0.08f, 0.24f, 0.10f, -1.0f }, // Huayno
+        { 0.0f, 90.0f, 1.0f, 2.4f, -19.0f, 2.7f, 0.10f, 0.20f, 0.14f, -1.0f }, // Salay
+        { 0.0f, 80.0f, 0.0f, 1.5f, -18.0f, 2.5f, 0.03f, 0.08f, 0.0f, -1.0f } // Voz limpia
     };
     const juce::String ids[] = { "input", "hpf", "loweq", "presence", "threshold",
                                  "ratio", "saturation", "reverb", "delay", "output" };
-    const int row = juce::jlimit(0, 4, presetId - 2);
+    const int row = juce::jlimit(0, 8, presetId - 2);
     for (int i = 0; i < 10; ++i) {
         if (auto* parameter = processor.parameters.getParameter(ids[i])) {
             const auto normalised = parameter->getNormalisableRange().convertTo0to1(presets[row][i]);
