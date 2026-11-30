@@ -139,7 +139,7 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
 
 juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
-    const juce::Array<juce::PluginDescription>& descriptions) {
+    const juce::Array<juce::PluginDescription>& descriptions, int presetId) {
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> newChain;
     juce::StringArray loadedNames;
     for (const auto& description : descriptions) {
@@ -151,6 +151,67 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
             continue;
         }
         instance->setPlayConfigDetails(2, 2, currentSampleRate, currentBlockSize);
+
+        // Ajuste inicial automatico de parametros conocidos segun el nombre del control.
+        // Los valores son normalizados (0..1), por lo que funcionan con distintas marcas.
+        const auto pluginName = (description.name + " " + description.category).toLowerCase();
+        const bool isCompressor = pluginName.contains("compress") || pluginName.contains("comp") ||
+                                  pluginName.contains("r-vox") || pluginName.contains("cla-76");
+        const bool isEq = pluginName.contains("equal") || pluginName.contains("pro-q") ||
+                          pluginName.contains("filter");
+        const bool isDeEsser = pluginName.contains("de-ess") || pluginName.contains("deess") ||
+                               pluginName.contains("sibil");
+        const bool isReverb = pluginName.contains("reverb") || pluginName.contains("verb");
+        const bool isDelay = pluginName.contains("delay") || pluginName.contains("echo");
+        const bool isTune = pluginName.contains("tune") || pluginName.contains("pitch") ||
+                            pluginName.contains("melodyne");
+        const bool isSaturation = pluginName.contains("satur") || pluginName.contains("exciter") ||
+                                  pluginName.contains("tape");
+        for (int parameterIndex = 0; parameterIndex < instance->getParameters().size(); ++parameterIndex) {
+            auto* parameter = instance->getParameters()[parameterIndex];
+            if (parameter == nullptr || parameter->isAutomatable() == false)
+                continue;
+            const auto parameterName = parameter->getName(64).toLowerCase();
+            float value = parameter->getValue();
+            bool shouldSet = false;
+
+            if (parameterName.contains("bypass") || parameterName.contains("mute") ||
+                parameterName.contains("power")) {
+                value = 0.0f; shouldSet = true;
+            } else if (parameterName.contains("mix") || parameterName.contains("wet")) {
+                value = isReverb ? 0.22f : (isDelay ? 0.16f : 0.12f); shouldSet = true;
+            } else if (parameterName.contains("dry")) {
+                value = 0.85f; shouldSet = true;
+            } else if (parameterName.contains("threshold") && isCompressor) {
+                value = 0.58f; shouldSet = true;
+            } else if (parameterName.contains("ratio") && isCompressor) {
+                value = 0.32f; shouldSet = true;
+            } else if (parameterName.contains("attack") && isCompressor) {
+                value = 0.18f; shouldSet = true;
+            } else if (parameterName.contains("release") && isCompressor) {
+                value = 0.42f; shouldSet = true;
+            } else if ((parameterName.contains("reduction") || parameterName.contains("amount")) && isDeEsser) {
+                value = 0.28f; shouldSet = true;
+            } else if ((parameterName.contains("frequency") || parameterName.contains("freq")) && isEq) {
+                value = parameterName.contains("high") ? 0.72f : 0.42f; shouldSet = true;
+            } else if ((parameterName.contains("gain") || parameterName.contains("level")) &&
+                       (isCompressor || isSaturation)) {
+                value = isCompressor ? 0.54f : 0.18f; shouldSet = true;
+            } else if ((parameterName.contains("speed") || parameterName.contains("retune")) && isTune) {
+                value = (presetId == 3 || presetId == 4 || presetId == 7) ? 0.22f : 0.48f;
+                shouldSet = true;
+            } else if (parameterName.contains("human") && isTune) {
+                value = 0.58f; shouldSet = true;
+            } else if (parameterName.contains("feedback") && isDelay) {
+                value = 0.24f; shouldSet = true;
+            } else if (parameterName.contains("size") && isReverb) {
+                value = 0.38f; shouldSet = true;
+            }
+
+            if (shouldSet)
+                parameter->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, value));
+        }
+
         instance->prepareToPlay(currentSampleRate, currentBlockSize);
         loadedNames.add(description.name);
         newChain.push_back(std::move(instance));
