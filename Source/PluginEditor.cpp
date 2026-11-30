@@ -775,13 +775,13 @@ void NIQSTARCHAINAIEditor::runAutoMix() {
 
 
 void NIQSTARCHAINAIEditor::saveChainPreset() {
-    juce::FileChooser chooser("Guardar cadena NIQ", juce::File::getSpecialLocation(
+    auto chooserPtr = std::make_shared<juce::FileChooser>("Guardar cadena NIQ", juce::File::getSpecialLocation(
         juce::File::userDocumentsDirectory).getChildFile("NIQ Chain.xml"), "*.xml");
     auto safeThis = juce::Component::SafePointer<NIQSTARCHAINAIEditor>(this);
-    chooser.launchAsync(juce::FileBrowserComponent::saveMode |
+    chooserPtr->launchAsync(juce::FileBrowserComponent::saveMode |
                         juce::FileBrowserComponent::canSelectFiles |
                         juce::FileBrowserComponent::warnAboutOverwriting,
-        [safeThis, chooserPtr = std::make_shared<juce::FileChooser>(std::move(chooser))](const juce::FileChooser&) {
+        [safeThis, chooserPtr](const juce::FileChooser&) {
             if (safeThis == nullptr) return;
             const auto file = chooserPtr->getResult();
             if (!file.getFullPathName().isNotEmpty()) return;
@@ -807,12 +807,12 @@ void NIQSTARCHAINAIEditor::saveChainPreset() {
 }
 
 void NIQSTARCHAINAIEditor::loadChainPreset() {
-    juce::FileChooser chooser("Cargar cadena NIQ", juce::File::getSpecialLocation(
+    auto chooserPtr = std::make_shared<juce::FileChooser>("Cargar cadena NIQ", juce::File::getSpecialLocation(
         juce::File::userDocumentsDirectory), "*.xml");
     auto safeThis = juce::Component::SafePointer<NIQSTARCHAINAIEditor>(this);
-    chooser.launchAsync(juce::FileBrowserComponent::openMode |
+    chooserPtr->launchAsync(juce::FileBrowserComponent::openMode |
                         juce::FileBrowserComponent::canSelectFiles,
-        [safeThis, chooserPtr = std::make_shared<juce::FileChooser>(std::move(chooser))](const juce::FileChooser&) {
+        [safeThis, chooserPtr](const juce::FileChooser&) {
             if (safeThis == nullptr) return;
             const auto file = chooserPtr->getResult();
             if (!file.existsAsFile()) return;
