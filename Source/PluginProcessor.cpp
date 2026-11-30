@@ -80,20 +80,29 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     double inputSquares = 0.0;
     float inputPeak = 0.0f;
-    const int measuredSamples = juce::jmax(1, buffer.getNumSamples() * juce::jmax(1, getTotalNumInputChannels()));
+    int clippedSamples = 0;
+    const int inputChannels = juce::jmax(1, getTotalNumInputChannels());
+    const int measuredSamples = juce::jmax(1, buffer.getNumSamples() * inputChannels);
     for (int ch = 0; ch < getTotalNumInputChannels(); ++ch) {
         const auto* samples = buffer.getReadPointer(ch);
         for (int i = 0; i < buffer.getNumSamples(); ++i) {
             const float value = samples[i];
+            const float magnitude = std::abs(value);
             inputSquares += (double)value * (double)value;
-            inputPeak = juce::jmax(inputPeak, std::abs(value));
+            inputPeak = juce::jmax(inputPeak, magnitude);
+            if (magnitude >= 0.999f)
+                ++clippedSamples;
         }
     }
     const float measuredRms = (float)std::sqrt(inputSquares / (double)measuredSamples);
-    inputRmsDb.store(juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(measuredRms, -60.0f)),
-                     std::memory_order_relaxed);
-    inputPeakDb.store(juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(inputPeak, -60.0f)),
-                      std::memory_order_relaxed);
+    const float rmsDb = juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(measuredRms, -60.0f));
+    const float peakDb = juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(inputPeak, -60.0f));
+    inputRmsDb.store(rmsDb, std::memory_order_relaxed);
+    inputPeakDb.store(peakDb, std::memory_order_relaxed);
+    inputClipPercent.store(100.0f * (float)clippedSamples / (float)measuredSamples,
+                           std::memory_order_relaxed);
+    inputCrestFactorDb.store(juce::jlimit(0.0f, 60.0f, peakDb - rmsDb),
+                             std::memory_order_relaxed);
 
     // Gain staging before inserts and final output trim are utility stages only.
     chain.get<0>().setGainDecibels(parameters.getRawParameterValue("input")->load());
