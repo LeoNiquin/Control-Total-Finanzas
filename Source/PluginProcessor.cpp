@@ -40,6 +40,16 @@ void NIQSTARCHAINAIProcessor::prepareToPlay(double sr, int block) {
     currentBlockSize = block;
     juce::dsp::ProcessSpec spec { sr, (juce::uint32) block, (juce::uint32) getTotalNumOutputChannels() };
     chain.prepare(spec);
+    {
+        const juce::ScopedLock lock(externalPluginLock);
+        for (auto& plugin : externalPlugins) {
+            if (plugin != nullptr) {
+                plugin->releaseResources();
+                plugin->setRateAndBufferSizeDetails(sr, block);
+                plugin->prepareToPlay(sr, block);
+            }
+        }
+    }
     chain.get<0>().setRampDurationSeconds(.02);
     chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, 80.0);
     chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, 250.0, 0.707, 1.0);
@@ -284,13 +294,68 @@ juce::AudioProcessorEditor* NIQSTARCHAINAIProcessor::createEditor() {
 void NIQSTARCHAINAIProcessor::getStateInformation(juce::MemoryBlock& dest) {
     auto state = parameters.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    auto* savedChain = xml->createNewChildElement("NIQ_EXTERNAL_CHAIN");
+    {
+        const juce::ScopedLock lock(externalPluginLock);
+        for (size_t i = 0; i < externalPlugins.size(); ++i) {
+            if (externalPlugins[i] == nullptr) continue;
+            const auto description = externalPlugins[i]->getPluginDescription();
+            auto* node = savedChain->createNewChildElement("PLUGIN");
+            node->setAttribute("name", description.name);
+            node->setAttribute("manufacturer", description.manufacturerName);
+            node->setAttribute("format", description.pluginFormatName);
+            node->setAttribute("identifier", description.fileOrIdentifier);
+            node->setAttribute("uid", description.uid);
+            node->setAttribute("category", description.category);
+            node->setAttribute("version", description.version);
+            node->setAttribute("enabled", i >= externalPluginEnabled.size() ? true : externalPluginEnabled[i]);
+            juce::MemoryBlock pluginState;
+            externalPlugins[i]->getStateInformation(pluginState);
+            node->setAttribute("state", pluginState.toBase64Encoding());
+        }
+    }
     copyXmlToBinary(*xml, dest);
 }
 
 void NIQSTARCHAINAIProcessor::setStateInformation(const void* data, int size) {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
-    if (xml && xml->hasTagName(parameters.state.getType()))
-        parameters.replaceState(juce::ValueTree::fromXml(*xml));
+    if (xml == nullptr || !xml->hasTagName(parameters.state.getType()))
+        return;
+
+    auto parameterState = juce::ValueTree::fromXml(*xml);
+    parameterState.removeChild(parameterState.getChildWithName("NIQ_EXTERNAL_CHAIN"), nullptr);
+    parameters.replaceState(parameterState);
+
+    juce::Array<juce::PluginDescription> descriptions;
+    juce::Array<bool> enabled;
+    juce::Array<juce::String> states;
+    if (auto* savedChain = xml->getChildByName("NIQ_EXTERNAL_CHAIN")) {
+        for (auto* node = savedChain->getFirstChildElement(); node != nullptr; node = node->getNextElement()) {
+            if (!node->hasTagName("PLUGIN")) continue;
+            juce::PluginDescription description;
+            description.name = node->getStringAttribute("name");
+            description.manufacturerName = node->getStringAttribute("manufacturer");
+            description.pluginFormatName = node->getStringAttribute("format");
+            description.fileOrIdentifier = node->getStringAttribute("identifier");
+            description.uid = node->getIntAttribute("uid");
+            description.category = node->getStringAttribute("category");
+            description.version = node->getStringAttribute("version");
+            if (description.name.isEmpty() || description.fileOrIdentifier.isEmpty() ||
+                description.pluginFormatName.isEmpty())
+                continue;
+            descriptions.add(description);
+            enabled.add(node->getBoolAttribute("enabled", true));
+            states.add(node->getStringAttribute("state"));
+        }
+    }
+    if (!descriptions.isEmpty())
+        loadExternalPluginChain(descriptions, 2, enabled, states);
+    else {
+        const juce::ScopedLock lock(externalPluginLock);
+        externalPlugins.clear();
+        externalPluginEnabled.clear();
+        for (auto& window : pluginEditorWindows) window.reset();
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
