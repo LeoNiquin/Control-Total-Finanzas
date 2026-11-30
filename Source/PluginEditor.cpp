@@ -57,9 +57,9 @@ juce::File getPluginCacheFile() {
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(1024, 736);
+    setSize(860, 620);
     setResizable(true, true);
-    setResizeLimits(820, 590, 1280, 920);
+    setResizeLimits(760, 560, 1100, 800);
     startTimerHz(12);
     // Cargar inventario persistente: abrir/cambiar presets no debe volver a escanear.
     const auto cacheFile = getPluginCacheFile();
@@ -228,6 +228,15 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
         addAndMakeVisible(down);
     }
 
+    // Al cerrar y volver a abrir la ventana, reconstruir los selectores
+    // desde los VST3 que siguen cargados en el procesador.
+    const auto activeDescriptions = processor.getExternalPluginDescriptions();
+    if (!knownPlugins.getTypes().isEmpty() && !activeDescriptions.isEmpty()) {
+        populateRack(activeDescriptions);
+        for (int slot = 0; slot < juce::jmin(rackSlots, activeDescriptions.size()); ++slot)
+            rackBypass[(size_t) slot].setToggleState(processor.getExternalPluginEnabled(slot), juce::dontSendNotification);
+        syncRackPluginIndices();
+    }
     aiStatus.setText("NIQ SMART ENGINE: motor integrado. Sin Llama, Internet ni API Key.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
