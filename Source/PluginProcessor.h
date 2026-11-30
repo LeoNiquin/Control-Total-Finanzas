@@ -29,7 +29,7 @@ public:
     float getInputRmsDb() const noexcept { return inputRmsDb.load(); }
     float getInputPeakDb() const noexcept { return inputPeakDb.load(); }
     juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId,
-                                         const juce::Array<bool>& enabled = {});
+                                         const juce::Array<bool>& enabled = {}, const juce::Array<juce::String>& pluginStates = {});\n    juce::String getExternalPluginStateBase64(int slot);
     bool openExternalPluginEditor(int slot);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
