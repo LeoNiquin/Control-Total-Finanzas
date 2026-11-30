@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include <juce_dsp/juce_dsp.h>
+#include <array>
 
 class NIQSTARCHAINAIProcessor : public juce::AudioProcessor {
 public:
@@ -29,6 +30,7 @@ public:
     float getInputPeakDb() const noexcept { return inputPeakDb.load(); }
     juce::String loadExternalPluginChain(const juce::Array<juce::PluginDescription>& descriptions, int presetId,
                                          const juce::Array<bool>& enabled = {});
+    bool openExternalPluginEditor(int slot);
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
 private:
@@ -52,6 +54,7 @@ private:
     juce::CriticalSection externalPluginLock;
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> externalPlugins;
     std::vector<bool> externalPluginEnabled;
+    std::array<std::unique_ptr<juce::DocumentWindow>, 10> pluginEditorWindows;
     std::atomic<float> inputRmsDb { -60.0f };
     std::atomic<float> inputPeakDb { -60.0f };
 
