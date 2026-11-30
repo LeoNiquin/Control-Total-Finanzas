@@ -1,5 +1,7 @@
 name: Build NIQ STAR CHAIN AI VST3
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 jobs:
   build:
