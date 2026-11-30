@@ -79,7 +79,6 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     rp.dryLevel = 1.0f - wet * .25f;
     rp.width = 1.0f;
     chain.get<5>().setParameters(rp);
-    chain.get<6>().setThreshold(-1.0f);
     chain.get<0>().setGainDecibels(input);
     outputGain.setGainDecibels(output);
 
