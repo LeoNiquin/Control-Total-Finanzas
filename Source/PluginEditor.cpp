@@ -2,7 +2,7 @@
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
-    setSize(900, 620);
+    setSize(1000, 720);
     title.setText("NIQ STAR CHAIN AI", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(27.0f, juce::Font::bold)));
     title.setJustificationType(juce::Justification::centred);
@@ -88,10 +88,72 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     aiSend.onClick = [this] { askAI(); };
     addAndMakeVisible(aiSend);
 
-    aiStatus.setText("Local: Ollama + llama3.2. Online: requiere una API key de OpenAI.", juce::dontSendNotification);
+    scanButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0, 105, 100));
+    scanButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    scanButton.onClick = [this] { scanInstalledPlugins(); };
+    addAndMakeVisible(scanButton);
+
+    pluginInventory.setMultiLine(true);
+    pluginInventory.setReadOnly(true);
+    pluginInventory.setScrollbarsShown(true);
+    pluginInventory.setColour(juce::TextEditor::backgroundColourId, juce::Colour(10, 16, 25));
+    pluginInventory.setColour(juce::TextEditor::textColourId, juce::Colour(180, 220, 215));
+    pluginInventory.setColour(juce::TextEditor::outlineColourId, juce::Colour(0, 120, 115));
+    pluginInventory.setText("Plugins VST3 detectados apareceran aqui. Pulsa ESCANEAR VST3.", juce::dontSendNotification);
+    addAndMakeVisible(pluginInventory);
+
+    aiStatus.setText("IA local: Ollama + llama3.2. IA online: requiere API key de OpenAI.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
     addAndMakeVisible(aiStatus);
+}
+
+
+void NIQSTARCHAINAIEditor::scanInstalledPlugins() {
+    scanButton.setEnabled(false);
+    pluginInventory.setText("Buscando plugins VST3 instalados en Windows...", juce::dontSendNotification);
+    juce::Component::SafePointer<NIQSTARCHAINAIEditor> safeThis(this);
+
+    juce::Thread::launch([safeThis]() {
+        juce::AudioPluginFormatManager manager;
+        manager.addDefaultFormats();
+        juce::KnownPluginList discovered;
+        juce::String report;
+        int total = 0;
+
+        for (int formatIndex = 0; formatIndex < manager.getNumFormats(); ++formatIndex) {
+            auto* format = manager.getFormat(formatIndex);
+            if (format == nullptr || !format->getName().containsIgnoreCase("VST3"))
+                continue;
+
+            juce::FileSearchPath locations = format->getDefaultLocationsToSearch();
+            juce::PluginDirectoryScanner scanner(discovered, *format, locations, true,
+                juce::File::getSpecialLocation(juce::File::tempDirectory)
+                    .getChildFile("NIQ_STAR_CHAIN_AI_ScanDeadMansPedal"));
+
+            juce::String currentFile;
+            while (scanner.scanNextFile(true, currentFile)) {}
+        }
+
+        auto descriptions = discovered.getTypes();
+        total = descriptions.size();
+        report << "ESCANEO TERMINADO: " << total << " plugin(s) VST3 encontrados.\n\n";
+        for (const auto& desc : descriptions)
+            report << desc.name << "  |  " << desc.manufacturerName
+                   << "  |  " << desc.category << "\n";
+
+        if (total == 0)
+            report << "No se encontraron VST3. Comprueba que esten instalados en las carpetas VST3 de Windows.";
+
+        juce::MessageManager::callAsync([safeThis, report, discovered = std::move(discovered)]() mutable {
+            if (safeThis != nullptr) {
+                safeThis->knownPlugins = std::move(discovered);
+                safeThis->pluginInventory.setText(report, juce::dontSendNotification);
+                safeThis->scanButton.setEnabled(true);
+                safeThis->aiStatus.setText("Plugins detectados. El siguiente paso es habilitar su carga y procesamiento en el rack.", juce::dontSendNotification);
+            }
+        });
+    });
 }
 
 void NIQSTARCHAINAIEditor::askAI() {
@@ -256,7 +318,7 @@ void NIQSTARCHAINAIEditor::applyAISettings(const juce::var& settings) {
         parameter->setValueNotifyingHost(normalised);
     }
     const auto advice = settings.getProperty("advice", "Ajustes aplicados. Escucha y afina a tu gusto.");
-    aiStatus.setText("IA LOCAL: " + advice.toString(), juce::dontSendNotification);
+    aiStatus.setText(advice.toString(), juce::dontSendNotification);
 }
 
 void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
@@ -336,7 +398,7 @@ void NIQSTARCHAINAIEditor::resized() {
     }
     presetLabel.setBounds(30, 84, 105, 24);
     presetBox.setBounds(140, 82, getWidth() - 170, 28);
-    aiMode.setBounds(30, getHeight() - 91, 112, 28);
+    scanButton.setBounds(30, 474, 150, 28);\n    pluginInventory.setBounds(190, 474, getWidth() - 220, 112);\n    aiMode.setBounds(30, getHeight() - 91, 112, 28);
     aiPrompt.setBounds(150, getHeight() - 91, 285, 28);
     apiKey.setBounds(443, getHeight() - 91, 235, 28);
     aiSend.setBounds(686, getHeight() - 91, getWidth() - 716, 28);
