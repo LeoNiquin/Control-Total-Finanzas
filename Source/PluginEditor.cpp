@@ -1,4 +1,52 @@
+
 #include "PluginEditor.h"
+
+namespace {
+class NIQMetalKnobLookAndFeel final : public juce::LookAndFeel_V4 {
+public:
+    void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
+                          float pos, float start, float end, juce::Slider&) override {
+        const float s = (float) juce::jmin(w, h) * 0.76f;
+        const float cx = x + w * 0.5f, cy = y + h * 0.46f, r = s * 0.5f;
+        const float faceR = r * 0.84f, angle = start + pos * (end - start);
+        g.setColour(juce::Colours::black.withAlpha(0.58f));
+        g.fillEllipse(cx-r+1.5f, cy-r+5.0f, s, s);
+        juce::ColourGradient rim(juce::Colour(225,245,248),cx-r,cy-r,
+                                 juce::Colour(35,53,68),cx+r,cy+r,false);
+        rim.addColour(0.48,juce::Colour(82,112,128));
+        g.setGradientFill(rim); g.fillEllipse(cx-r,cy-r,s,s);
+        juce::ColourGradient face(juce::Colour(72,91,108),cx,cy-faceR,
+                                  juce::Colour(12,20,31),cx,cy+faceR,false);
+        face.addColour(0.38,juce::Colour(38,53,68));
+        g.setGradientFill(face); g.fillEllipse(cx-faceR,cy-faceR,faceR*2,faceR*2);
+        const float ar = r * 0.94f;
+        juce::Path track; track.addCentredArc(cx,cy,ar,ar,0,start,end,true);
+        g.setColour(juce::Colour(70,91,105).withAlpha(0.9f));
+        g.strokePath(track,juce::PathStrokeType(3.2f));
+        juce::Path active; active.addCentredArc(cx,cy,ar,ar,0,start,angle,true);
+        g.setColour(juce::Colour(0,235,205));
+        g.strokePath(active,juce::PathStrokeType(3.8f));
+        juce::Path pointer; pointer.addRoundedRectangle(-2.2f,-faceR*0.73f,4.4f,faceR*0.40f,2.0f);
+        g.fillPath(pointer,juce::AffineTransform::rotation(angle).translated(cx,cy));
+        g.setColour(juce::Colours::white.withAlpha(0.13f));
+        g.drawEllipticalArc(cx-faceR*0.68f,cy-faceR*0.70f,faceR*1.36f,faceR*1.36f,
+                            juce::MathConstants<float>::pi*1.18f,
+                            juce::MathConstants<float>::pi*1.82f,2.0f);
+    }
+    void drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour& colour,
+                              bool highlighted, bool down) override {
+        auto r = b.getLocalBounds().toFloat().reduced(1.0f);
+        auto base = down ? colour.darker(0.35f) : highlighted ? colour.brighter(0.22f) : colour;
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillRoundedRectangle(r.translated(0,2.5f),7.0f);
+        juce::ColourGradient grad(base.brighter(0.5f),r.getX(),r.getY(),
+                                  base.darker(0.65f),r.getX(),r.getBottom(),false);
+        g.setGradientFill(grad); g.fillRoundedRectangle(r,7.0f);
+        g.setColour(base.brighter(0.7f).withAlpha(0.65f)); g.drawRoundedRectangle(r,7.0f,1.0f);
+    }
+};
+NIQMetalKnobLookAndFeel& niqMetalLook() { static NIQMetalKnobLookAndFeel look; return look; }
+}
 
 NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
@@ -378,8 +426,12 @@ void NIQSTARCHAINAIEditor::applyPreset(int presetId) {
 
 void NIQSTARCHAINAIEditor::setupSlider(juce::Slider& slider, juce::Label& label, const juce::String& name) {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    slider.setLookAndFeel(&niqMetalLook());
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 66, 19);
-    slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0, 210, 190));
+    slider.setColour(juce::Slider::textBoxTextColourId, juce::Colour(225, 245, 248));
+    slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colour(8, 15, 24));
+    slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0, 150, 140));
+    slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0, 235, 205));
     slider.setColour(juce::Slider::thumbColourId, juce::Colour(235, 245, 250));
     addAndMakeVisible(slider);
     label.setText(name, juce::dontSendNotification);
