@@ -710,9 +710,22 @@ void NIQSTARCHAINAIEditor::resized() {
 }
 
 
+void NIQSTARCHAINAIEditor::timerCallback() {
+    const float rms = processor.getInputRmsDb();
+    const float peak = processor.getInputPeakDb();
+    inputMeter.setText("SEÑAL ENTRANTE   RMS: " + juce::String(rms, 1) +
+        " dBFS     PICO: " + juce::String(peak, 1) + " dBFS", juce::dontSendNotification);
+    inputMeter.setColour(juce::Label::textColourId, peak > -3.0f
+        ? juce::Colour(255, 105, 90) : juce::Colour(0, 225, 195));
+}
+
 void NIQSTARCHAINAIEditor::runAutoMix() {
     const float rms = processor.getInputRmsDb();
     const float peak = processor.getInputPeakDb();
+    if (rms < -55.0f && peak < -45.0f) {
+        aiStatus.setText("No detecto una voz con nivel suficiente. Reproduce unos segundos y vuelve a pulsar MEZCLA MI VOZ.", juce::dontSendNotification);
+        return;
+    }
     auto setValue = [this](const juce::String& id, float value) {
         if (auto* parameter = processor.parameters.getParameter(id)) {
             const auto normalised = parameter->getNormalisableRange().convertTo0to1(value);
