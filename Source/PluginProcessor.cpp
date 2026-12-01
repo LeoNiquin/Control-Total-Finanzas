@@ -117,11 +117,22 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     // Ahora los controles que usa la IA y MEZCLA MI VOZ procesan audio de verdad.
     // La cadena interna es una base util incluso si el usuario no tiene VST3 externos.
     chain.get<0>().setGainDecibels(inputDb);
-    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, hpfHz);
-    chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-        currentSampleRate, 250.0, 0.707, juce::Decibels::decibelsToGain(lowDb));
-    chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-        currentSampleRate, 3500.0, 0.85, juce::Decibels::decibelsToGain(presenceDb));
+    // Recalcular coeficientes solo cuando cambia el control: nunca asignar memoria
+    // nueva en cada bloque de audio.
+    if (std::abs(hpfHz - lastHpfHz) > 0.01f) {
+        chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, hpfHz);
+        lastHpfHz = hpfHz;
+    }
+    if (std::abs(lowDb - lastLowDb) > 0.01f) {
+        chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
+            currentSampleRate, 250.0, 0.707, juce::Decibels::decibelsToGain(lowDb));
+        lastLowDb = lowDb;
+    }
+    if (std::abs(presenceDb - lastPresenceDb) > 0.01f) {
+        chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
+            currentSampleRate, 3500.0, 0.85, juce::Decibels::decibelsToGain(presenceDb));
+        lastPresenceDb = presenceDb;
+    }
     chain.get<4>().setThreshold(thresholdDb);
     chain.get<4>().setRatio(compRatio);
     chain.get<4>().setAttack(12.0f);
