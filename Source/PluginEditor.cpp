@@ -409,28 +409,34 @@ void NIQSTARCHAINAIEditor::askLocalAI() {
         actions.add("limpieza tonal moderada");
     }
 
-    juce::String advice = "NIQ SMART ENGINE aplico ajustes internos. Escucha el resultado y afina los controles a tu gusto.";
+    juce::String advice = "NIQ SMART ENGINE: ajustes internos aplicados al procesamiento de audio. Escucha el resultado y afina a tu gusto.";
     if (request.contains("afinacion") || request.contains("afinación") ||
         request.contains("autotune") || request.contains("desafina")) {
-        advice += " Para corregir afinacion necesitas un plugin de pitch correction instalado; este motor no altera notas por si solo.";
+        advice += " La correccion de notas requiere un VST3 de pitch correction compatible en el rack; no se inventa una afinacion si no existe ese plugin.";
     }
     if (request.contains("ruido") || request.contains("noise") || request.contains("respiraciones")) {
-        advice += " La reduccion avanzada de ruido y respiraciones requiere un plugin especializado; no se ha aplicado una puerta de ruido.";
+        advice += " La reduccion avanzada de ruido requiere un VST3 especializado.";
     }
     if (presetId == 0 && actions.isEmpty()) {
-        advice = "Todavia no reconozco esa orden. Prueba: mas brillante, mas cuerpo, controla picos, mas reverb, voz limpia o el nombre de un estilo/preset.";
+        advice = "No reconoci esa orden. Prueba: mas brillante, mas cuerpo, controla picos, mas reverb, menos reverb, delay, voz limpia o el nombre de un estilo.";
     } else if (!actions.isEmpty()) {
         advice = "NIQ SMART ENGINE: " + actions.joinIntoString(", ") + ". " + advice;
     }
 
-    // Los controles DSP antiguos estan ocultos; las ordenes se aplican a parametros
-    // reales de los VST3 insertados, no a controles internos que no procesan el audio.
+    settings->setProperty("advice", advice);
+    juce::var settingsValue(settings.get());
+    applyAISettings(settingsValue);
+
     if (presetId > 0) {
         pendingChainTweak = prompt;
-        aiStatus.setText("Cargando la cadena del estilo; aplicare tu ajuste cuando terminen de abrirse los VST3...", juce::dontSendNotification);
+        aiStatus.setText("Ajustes DSP aplicados. Cargando la cadena VST3 del estilo; luego ajustare los plugins compatibles...", juce::dontSendNotification);
     } else {
         const auto tweakResult = processor.applyExternalChainTweak(prompt);
-        aiStatus.setText(tweakResult, juce::dontSendNotification);
+        if (tweakResult.startsWith("No se detecto") || tweakResult.startsWith("No se detectó") ||
+            tweakResult.startsWith("No encontre") || tweakResult.startsWith("No encontré"))
+            aiStatus.setText(advice, juce::dontSendNotification);
+        else
+            aiStatus.setText(advice + " | " + tweakResult, juce::dontSendNotification);
     }
     aiSend.setEnabled(true);
 }
