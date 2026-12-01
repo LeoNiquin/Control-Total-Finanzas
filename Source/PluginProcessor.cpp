@@ -205,7 +205,7 @@ juce::String NIQSTARCHAINAIProcessor::loadExternalPluginChain(
     juce::StringArray loadedNames;
     juce::StringArray errors;
 
-    for (int descriptionIndex = 0; descriptionIndex < descriptions.size(); ++descriptionIndex) {
+    for (int descriptionIndex = 0; descriptionIndex < juce::jmin(descriptions.size(), 5); ++descriptionIndex) {
         const auto& description = descriptions.getReference(descriptionIndex);
         juce::String error;
         auto instance = externalFormatManager.createPluginInstance(
@@ -348,7 +348,7 @@ bool NIQSTARCHAINAIProcessor::getExternalPluginEnabled(int slot) {
 }
 
 bool NIQSTARCHAINAIProcessor::openExternalPluginEditor(int slot) {
-    if (!juce::MessageManager::getInstance()->isThisTheMessageThread() || slot < 0 || slot >= 10)
+    if (!juce::MessageManager::getInstance()->isThisTheMessageThread() || slot < 0 || slot >= 5)
         return false;
     const juce::ScopedLock lock(externalPluginLock);
     if ((size_t) slot >= externalPlugins.size() || externalPlugins[(size_t) slot] == nullptr)
