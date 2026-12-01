@@ -120,6 +120,49 @@ export default {
     if (!plan || !Array.isArray(plan.slots) || plan.slots.length > 5)
       return json({ error: "invalid_plan_shape" }, 502);
 
-    return json({ plan });
+    // Treat model output as untrusted: every plugin and parameter must exist
+    // in the exact catalog supplied by the client before it can be returned.
+    const catalogById = new Map();
+    for (const item of plugins) {
+      if (!item || typeof item.pluginId !== "string" || !item.pluginId.trim()) continue;
+      const parameterIds = new Set(
+        (Array.isArray(item.parameters) ? item.parameters : [])
+          .filter(p => p && typeof p.parameterId === "string" && p.parameterId.trim())
+          .map(p => p.parameterId)
+      );
+      catalogById.set(item.pluginId, parameterIds);
+    }
+
+    const seenPlugins = new Set();
+    const safeSlots = [];
+    for (const slot of plan.slots) {
+      if (!slot || typeof slot.pluginId !== "string" || seenPlugins.has(slot.pluginId)) continue;
+      const allowedParameters = catalogById.get(slot.pluginId);
+      if (!allowedParameters) continue;
+      seenPlugins.add(slot.pluginId);
+
+      const seenParameters = new Set();
+      const safeParameters = [];
+      for (const parameter of (Array.isArray(slot.parameters) ? slot.parameters : [])) {
+        if (!parameter || typeof parameter.parameterId !== "string" ||
+            !allowedParameters.has(parameter.parameterId) ||
+            seenParameters.has(parameter.parameterId) ||
+            !Number.isFinite(parameter.normalizedValue)) continue;
+        seenParameters.add(parameter.parameterId);
+        safeParameters.push({
+          parameterId: parameter.parameterId,
+          normalizedValue: Math.max(0, Math.min(1, parameter.normalizedValue))
+        });
+        if (safeParameters.length >= 24) break;
+      }
+      safeSlots.push({
+        pluginId: slot.pluginId,
+        enabled: slot.enabled === true,
+        parameters: safeParameters
+      });
+      if (safeSlots.length >= 5) break;
+    }
+
+    return json({ plan: { summary: String(plan.summary || "").slice(0, 1000), slots: safeSlots } });
   }
 };
