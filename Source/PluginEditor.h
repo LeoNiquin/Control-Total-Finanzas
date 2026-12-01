@@ -27,7 +27,7 @@ private:
     bool updatingRack = false;
     bool rackBuildPending = false;
     juce::String pendingChainTweak;
-    static constexpr int rackSlots = 10;
+    static constexpr int rackSlots = 5;
     std::array<juce::ComboBox, rackSlots> rackSelectors;
     std::array<juce::ToggleButton, rackSlots> rackBypass;
     std::array<juce::TextButton, rackSlots> rackOpen;
