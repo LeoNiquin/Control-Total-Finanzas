@@ -65,7 +65,7 @@ private:
     juce::CriticalSection externalPluginLock;
     std::vector<std::unique_ptr<juce::AudioPluginInstance>> externalPlugins;
     std::vector<bool> externalPluginEnabled;
-    std::array<std::unique_ptr<juce::DocumentWindow>, 10> pluginEditorWindows;
+    std::array<std::unique_ptr<juce::DocumentWindow>, 5> pluginEditorWindows;
     std::atomic<int> currentPresetId { 1 };
     std::atomic<float> inputRmsDb { -60.0f };
     std::atomic<float> inputPeakDb { -60.0f };
