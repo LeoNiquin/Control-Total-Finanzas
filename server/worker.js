@@ -20,7 +20,7 @@ const PLAN_SCHEMA = {
               additionalProperties: false,
               properties: {
                 parameterId: { type: "string" },
-                normalizedValue: { type: "number" }
+                normalizedValue: { type: "number", minimum: 0, maximum: 1 }
               },
               required: ["parameterId", "normalizedValue"]
             }
