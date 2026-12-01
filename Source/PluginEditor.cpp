@@ -763,10 +763,11 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     const juce::Colour cyan(0, 225, 196), white(238, 246, 250);
     const juce::Colour bayColours[] = {
         juce::Colour(0, 190, 180), juce::Colour(91, 145, 255),
-        juce::Colour(224, 157, 65), juce::Colour(174, 112, 224)
+        juce::Colour(224, 157, 65), juce::Colour(174, 112, 224),
+        juce::Colour(0, 190, 140)
     };
     const juce::String bayNames[] = {
-        "01  AFINACION", "02  TONO Y EQ", "03  DINAMICA", "04  COLOR VOCAL"
+        "01  AFINACION", "02  TONO", "03  DINAMICA", "04  COLOR", "05  FX"
     };
     g.fillAll(bg);
     juce::ColourGradient background(juce::Colour(29, 44, 60), 0, 0, bg, 0, h, false);
@@ -805,10 +806,10 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
     g.setGradientFill(mg);
     if (level > .001f) g.fillRoundedRectangle(juce::Rectangle<float>(32, 249, (w - 64) * level, 6), 3);
 
-    const float gap = 12.0f;
-    const float bayW = (w - 36.0f - gap * 3.0f) / 4.0f;
+    const float gap = 9.0f;
+    const float bayW = (w - 36.0f - gap * 4.0f) / 5.0f;
     const float bayY = 274.0f, bayH = h - 424.0f;
-    for (int b = 0; b < 4; ++b) {
+    for (int b = 0; b < 5; ++b) {
         const float x = 18.0f + b * (bayW + gap);
         auto bay = juce::Rectangle<float>(x, bayY, bayW, bayH);
         juce::ColourGradient bgBay(bayColours[b].withAlpha(.19f), x, bayY,
@@ -820,15 +821,15 @@ void NIQSTARCHAINAIEditor::paint(juce::Graphics& g) {
         g.drawText(bayNames[b], (int)x + 25, (int)bayY + 12, (int)bayW - 38, 24, juce::Justification::centredLeft);
         g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(8)));
         const juce::String descriptions[] = {
-            "Correccion de afinacion", "Limpieza y presencia",
-            "Control de picos y nivel", "Saturacion y caracter"
+            "Afinacion", "Ecualizacion", "Compresion",
+            "Saturacion", "Reverb / Delay"
         };
         g.drawText(descriptions[b], (int)x + 14, (int)bayY + 42, (int)bayW - 28, 18, juce::Justification::centredLeft);
         g.setColour(bayColours[b].withAlpha(.35f));
         g.drawHorizontalLine((int)bayY + 68, x + 12, x + bayW - 12);
-        const int counts[] = {2, 3, 3, 2};
+        const int counts[] = {1, 1, 1, 1, 1};
         g.setColour(muted); g.setFont(juce::Font(juce::FontOptions(8, juce::Font::bold)));
-        g.drawText(juce::String(counts[b]) + " ESPACIOS VST3", (int)x + 14, (int)bayY + (int)bayH - 25,
+        g.drawText(juce::String(counts[b]) + " ESPACIO VST3", (int)x + 14, (int)bayY + (int)bayH - 25,
                    (int)bayW - 28, 14, juce::Justification::centredLeft);
     }
 
