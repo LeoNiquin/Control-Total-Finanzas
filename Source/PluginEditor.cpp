@@ -861,22 +861,17 @@ void NIQSTARCHAINAIEditor::resized() {
     place(saveChainButton, 302, 150, 138, 25);
     place(loadChainButton, 447, 150, 132, 25);
     place(inputMeter, 32, 226, 1216, 18);
-    const int groupStarts[] = {0, 2, 5, 8};
-    const int groupCounts[] = {2, 3, 3, 2};
-    const int gap = 12;
-    const int bayW = (1280 - 36 - gap * 3) / 4;
-    for (int group = 0; group < 4; ++group) {
-        const int x = 18 + group * (bayW + gap) + 10;
-        const int innerW = bayW - 20;
-        for (int local = 0; local < groupCounts[group]; ++local) {
-            const int slot = groupStarts[group] + local;
-            const int y = 356 + local * 112;
-            place(rackSelectors[(size_t)slot], x, y, innerW - 2, 25);
-            place(rackBypass[(size_t)slot], x, y + 31, 58, 23);
-            place(rackOpen[(size_t)slot], x + 62, y + 31, 55, 23);
-            place(rackUp[(size_t)slot], x + innerW - 46, y + 31, 21, 23);
-            place(rackDown[(size_t)slot], x + innerW - 22, y + 31, 21, 23);
-        }
+    const int gap = 10;
+    const int bayW = (1280 - 36 - gap * 4) / 5;
+    for (int slot = 0; slot < rackSlots; ++slot) {
+        const int x = 18 + slot * (bayW + gap) + 6;
+        const int innerW = bayW - 12;
+        const int y = 370;
+        place(rackSelectors[(size_t)slot], x, y, innerW, 34);
+        place(rackBypass[(size_t)slot], x, y + 42, 66, 28);
+        place(rackOpen[(size_t)slot], x, y + 76, 66, 28);
+        place(rackUp[(size_t)slot], x + innerW - 48, y + 42, 22, 28);
+        place(rackDown[(size_t)slot], x + innerW - 24, y + 42, 22, 28);
     }
     place(autoMixButton, 32, 817, 130, 29);
     place(aiPrompt, 174, 817, 596, 29);
