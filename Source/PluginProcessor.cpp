@@ -78,6 +78,8 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     for (int ch = getTotalNumInputChannels(); ch < getTotalNumOutputChannels(); ++ch)
         buffer.clear(ch, 0, buffer.getNumSamples());
 
+    // Medicion de la señal ANTES del procesamiento para que MEZCLA MI VOZ
+    // pueda diagnosticar el nivel real que entra desde el canal de FL Studio.
     double inputSquares = 0.0;
     float inputPeak = 0.0f;
     int clippedSamples = 0;
@@ -90,8 +92,7 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             const float magnitude = std::abs(value);
             inputSquares += (double)value * (double)value;
             inputPeak = juce::jmax(inputPeak, magnitude);
-            if (magnitude >= 0.999f)
-                ++clippedSamples;
+            if (magnitude >= 0.999f) ++clippedSamples;
         }
     }
     const float measuredRms = (float)std::sqrt(inputSquares / (double)measuredSamples);
@@ -99,18 +100,44 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const float peakDb = juce::jlimit(-60.0f, 0.0f, juce::Decibels::gainToDecibels(inputPeak, -60.0f));
     inputRmsDb.store(rmsDb, std::memory_order_relaxed);
     inputPeakDb.store(peakDb, std::memory_order_relaxed);
-    inputClipPercent.store(100.0f * (float)clippedSamples / (float)measuredSamples,
-                           std::memory_order_relaxed);
-    inputCrestFactorDb.store(juce::jlimit(0.0f, 60.0f, peakDb - rmsDb),
-                             std::memory_order_relaxed);
+    inputClipPercent.store(100.0f * (float)clippedSamples / (float)measuredSamples, std::memory_order_relaxed);
+    inputCrestFactorDb.store(juce::jlimit(0.0f, 60.0f, peakDb - rmsDb), std::memory_order_relaxed);
 
-    // Gain staging before inserts and final output trim are utility stages only.
-    chain.get<0>().setGainDecibels(parameters.getRawParameterValue("input")->load());
-    outputGain.setGainDecibels(parameters.getRawParameterValue("output")->load());
+    const float inputDb = parameters.getRawParameterValue("input")->load();
+    const float hpfHz = parameters.getRawParameterValue("hpf")->load();
+    const float lowDb = parameters.getRawParameterValue("loweq")->load();
+    const float presenceDb = parameters.getRawParameterValue("presence")->load();
+    const float thresholdDb = parameters.getRawParameterValue("threshold")->load();
+    const float compRatio = parameters.getRawParameterValue("ratio")->load();
+    const float saturationAmount = parameters.getRawParameterValue("saturation")->load();
+    const float reverbAmount = parameters.getRawParameterValue("reverb")->load();
+    const float delayAmount = parameters.getRawParameterValue("delay")->load();
+    const float outputDb = parameters.getRawParameterValue("output")->load();
+
+    // Ahora los controles que usa la IA y MEZCLA MI VOZ procesan audio de verdad.
+    // La cadena interna es una base util incluso si el usuario no tiene VST3 externos.
+    chain.get<0>().setGainDecibels(inputDb);
+    chain.get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(currentSampleRate, hpfHz);
+    chain.get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
+        currentSampleRate, 250.0, 0.707, juce::Decibels::decibelsToGain(lowDb));
+    chain.get<3>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
+        currentSampleRate, 3500.0, 0.85, juce::Decibels::decibelsToGain(presenceDb));
+    chain.get<4>().setThreshold(thresholdDb);
+    chain.get<4>().setRatio(compRatio);
+    chain.get<4>().setAttack(12.0f);
+    chain.get<4>().setRelease(110.0f);
+    auto reverbParams = juce::dsp::Reverb::Parameters();
+    reverbParams.roomSize = 0.45f;
+    reverbParams.damping = 0.55f;
+    reverbParams.wetLevel = reverbAmount * 0.35f;
+    reverbParams.dryLevel = 1.0f - reverbAmount * 0.15f;
+    reverbParams.width = 1.0f;
+    chain.get<5>().setParameters(reverbParams);
+
     juce::dsp::AudioBlock<float> block(buffer);
-    chain.get<0>().process(juce::dsp::ProcessContextReplacing<float>(block));
+    chain.process(juce::dsp::ProcessContextReplacing<float>(block));
 
-    // Every enabled external VST3 processes the previous insert's output in rack order.
+    // VST3 externos se procesan en serie, respetando el orden y el bypass del rack.
     {
         juce::MidiBuffer emptyMidi;
         const juce::ScopedTryLock pluginGuard(externalPluginLock);
@@ -122,6 +149,38 @@ void NIQSTARCHAINAIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
+    // Saturacion suave controlada como respaldo si no hay saturador VST3.
+    if (saturationAmount > 0.001f) {
+        const float drive = 1.0f + saturationAmount * 3.0f;
+        const float blend = saturationAmount * 0.35f;
+        for (int ch = 0; ch < buffer.getNumChannels(); ++ch) {
+            auto* samples = buffer.getWritePointer(ch);
+            for (int i = 0; i < buffer.getNumSamples(); ++i) {
+                const float dry = samples[i];
+                const float saturated = std::tanh(dry * drive) / std::tanh(drive);
+                samples[i] = dry + (saturated - dry) * blend;
+            }
+        }
+    }
+
+    // Delay corto con realimentacion moderada para no embarrar la voz.
+    if (delayAmount > 0.001f && delayBuffer.getNumSamples() > 2) {
+        const int capacity = delayBuffer.getNumSamples();
+        const int delaySamples = juce::jlimit(1, capacity - 1, (int)(currentSampleRate * 0.28));
+        const float wet = delayAmount * 0.30f;
+        for (int i = 0; i < buffer.getNumSamples(); ++i) {
+            const int readPosition = (delayWritePosition + capacity - delaySamples) % capacity;
+            for (int ch = 0; ch < juce::jmin(buffer.getNumChannels(), delayBuffer.getNumChannels()); ++ch) {
+                const float dry = buffer.getSample(ch, i);
+                const float delayed = delayBuffer.getSample(ch, readPosition);
+                delayBuffer.setSample(ch, delayWritePosition, dry + delayed * 0.22f);
+                buffer.setSample(ch, i, dry * (1.0f - wet) + delayed * wet);
+            }
+            delayWritePosition = (delayWritePosition + 1) % capacity;
+        }
+    }
+
+    outputGain.setGainDecibels(outputDb);
     juce::dsp::AudioBlock<float> finalBlock(buffer);
     outputGain.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
     outputLimiter.process(juce::dsp::ProcessContextReplacing<float>(finalBlock));
