@@ -237,7 +237,7 @@ NIQSTARCHAINAIEditor::NIQSTARCHAINAIEditor(NIQSTARCHAINAIProcessor& p)
             rackBypass[(size_t) slot].setToggleState(processor.getExternalPluginEnabled(slot), juce::dontSendNotification);
         syncRackPluginIndices();
     }
-    aiStatus.setText("NIQ SMART ENGINE: motor integrado. Sin Llama, Internet ni API Key.", juce::dontSendNotification);
+    aiStatus.setText("MOTOR LOCAL ACTIVO: ajustes rapidos sin Ollama. IA online segura: conexion al servidor pendiente.", juce::dontSendNotification);
     aiStatus.setFont(juce::Font(juce::FontOptions(11.0f)));
     aiStatus.setColour(juce::Label::textColourId, juce::Colour(145, 170, 185));
     addAndMakeVisible(aiStatus);
