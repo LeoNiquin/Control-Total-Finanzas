@@ -56,6 +56,9 @@ private:
     juce::dsp::Limiter<float> outputLimiter;
     juce::AudioBuffer<float> delayBuffer;
     int delayWritePosition = 0;
+    float lastHpfHz = -1.0f;
+    float lastLowDb = 999.0f;
+    float lastPresenceDb = 999.0f;
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
     juce::AudioPluginFormatManager externalFormatManager;
