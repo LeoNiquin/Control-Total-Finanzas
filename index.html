@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111"><meta name="description" content="Control Total: organiza tus ingresos, gastos y ahorros.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Control Total – Finanzas</title>
+<style>
+:root{--bg:#0b0c0f;--panel:#15171c;--panel2:#1d2027;--gold:#e7b94f;--gold2:#f6d982;--muted:#9da3ad;--text:#f5f5f2;--line:#2b2e36;--green:#54d69a;--red:#ff7373}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#302715 0,transparent 38%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:22px max(18px,calc((100vw - 1120px)/2));display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff12;position:sticky;top:0;background:#0b0c0feF;backdrop-filter:blur(14px);z-index:5}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f6d982,#a9791e);display:grid;place-items:center;color:#17130a;font-weight:900;font-size:20px;box-shadow:0 7px 24px #d9a83b33}.brand strong{display:block;font-size:17px;letter-spacing:.2px}.brand small{color:var(--muted)}
+main{max-width:1120px;margin:auto;padding:26px 18px 60px}.welcome{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:22px}.welcome h1{font-size:clamp(25px,5vw,34px);margin:0 0 6px}.welcome p{margin:0;color:var(--muted)}.period{color:var(--gold2);font-size:13px;border:1px solid #e7b94f55;padding:9px 12px;border-radius:999px;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:linear-gradient(145deg,#1b1e24,#121419);border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 12px 32px #0003}.card.total{background:linear-gradient(135deg,#4b3918,#211b10);border-color:#c89c3c66}.card label{color:var(--muted);font-size:13px}.amount{font-size:clamp(23px,4vw,30px);font-weight:750;margin-top:10px;letter-spacing:-.7px}.amount.gold{color:var(--gold2)}.amount.green{color:var(--green)}.amount.red{color:var(--red)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 14px}.section-head h2{font-size:19px;margin:0}.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#f6d982,#c28d2c);color:#17130a}.btn.secondary{background:#252932;color:var(--text);border:1px solid var(--line)}.btn:active{transform:scale(.98)}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.form-card,.list-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:19px}.form-card h3,.list-card h3{margin:0 0 16px;font-size:16px}
+.type-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.type-switch button{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700}.type-switch button.active.expense{background:#482323;color:#ffaaaa;border-color:#884444}.type-switch button.active.income{background:#173b2e;color:#8ce5b9;border-color:#34795a}
+label.field{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}input,select{width:100%;padding:12px 13px;background:#0f1116;border:1px solid #343842;border-radius:10px;color:var(--text);font:inherit;outline:none}input:focus,select:focus{border-color:var(--gold)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{width:100%;margin-top:16px}
+.filters{display:flex;gap:8px;align-items:center;margin-bottom:12px}.filters select{max-width:180px;padding:9px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item-title{font-weight:650}.item-meta{font-size:12px;color:var(--muted);margin-top:3px}.item-right{text-align:right;white-space:nowrap;font-weight:750}.item-right.income{color:var(--green)}.item-right.expense{color:var(--red)}.delete{border:0;background:transparent;color:#9298a3;cursor:pointer;margin-left:8px;font-size:17px}.empty{color:var(--muted);text-align:center;padding:28px 8px;font-size:14px}.bottom-note{text-align:center;color:#737985;font-size:12px;margin-top:24px}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr}.card.total{grid-column:span 2}.grid{grid-template-columns:1fr}.welcome{align-items:start;flex-direction:column}.period{align-self:flex-start}}
+@media(max-width:390px){.cards{gap:9px}.card{padding:14px}.amount{font-size:22px}.form-row{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
+<main>
+<div class="welcome"><div><h1>Tu dinero, bajo control.</h1><p>Registra tus movimientos y conoce cómo va tu bolsillo.</p></div><div class="period" id="periodLabel">Este mes</div></div>
+<section class="cards">
+<div class="card total"><label>Saldo disponible</label><div class="amount gold" id="balance">S/ 0.00</div></div>
+<div class="card"><label>Ingresos</label><div class="amount green" id="incomeTotal">S/ 0.00</div></div>
+<div class="card"><label>Gastos</label><div class="amount red" id="expenseTotal">S/ 0.00</div></div>
+</section>
+<div class="section-head"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
+<section class="grid">
+<div class="form-card"><h3>Agregar movimiento</h3>
+<div class="type-switch"><button type="button" class="active expense" data-type="expense">− Gasto</button><button type="button" data-type="income">＋ Ingreso</button></div>
+<form id="movementForm">
+<label class="field" for="description">¿En qué fue?</label><input id="description" placeholder="Ej. Compra de alimentos" maxlength="70" required>
+<div class="form-row"><div><label class="field" for="amount">Monto (S/)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div><div><label class="field" for="date">Fecha</label><input id="date" type="date" required></div></div>
+<label class="field" for="category">Categoría</label><select id="category"></select>
+<label class="field" for="note">Nota (opcional)</label><input id="note" maxlength="120" placeholder="Detalle adicional">
+<button class="btn full" type="submit">Guardar movimiento</button>
+</form></div>
+<div class="list-card"><h3>Últimos movimientos</h3><div class="filters"><select id="monthFilter" aria-label="Filtrar por mes"></select><select id="kindFilter" aria-label="Filtrar por tipo"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div><div id="movementList"><div class="empty">Todavía no hay movimientos.<br>Registra tu primer ingreso o gasto.</div></div></div>
+</section>
+<div class="bottom-note">Tus datos se guardan en este dispositivo. Haz copias CSV periódicamente.</div>
+</main>
+<script>
+const KEY='control-total-movements-v1';let movements=JSON.parse(localStorage.getItem(KEY)||'[]');let type='expense';
+const $=id=>document.getElementById(id), money=n=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const categories={expense:['Alimentación','Transporte','Combustible','Compras','Servicios','Salud','Educación','Hogar','Deudas','Otros'],income:['Sueldo','Negocio','Ventas','Trabajos extras','Otros ingresos']};
+function fillCategories(){ $('category').innerHTML=categories[type].map(c=>'<option>'+c+'</option>').join('');document.querySelectorAll('[data-type]').forEach(b=>{b.classList.toggle('active',b.dataset.type===type);b.classList.toggle('expense',b.dataset.type===type&&type==='expense');b.classList.toggle('income',b.dataset.type===type&&type==='income')});}
+document.querySelectorAll('[data-type]').forEach(b=>b.addEventListener('click',()=>{type=b.dataset.type;fillCategories()}));
+const today=new Date();$('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+function monthKey(d){return d.slice(0,7)}function currentMonth(){return monthKey($('date').value||new Date().toISOString().slice(0,10))}
+function render(){const month=$('monthFilter').value||monthKey(new Date().toLocaleDateString('en-CA'));const filtered=movements.filter(m=>month==='all'||monthKey(m.date)===month);const income=filtered.filter(m=>m.type==='income').reduce((a,m)=>a+m.amount,0),expense=filtered.filter(m=>m.type==='expense').reduce((a,m)=>a+m.amount,0);$('balance').textContent=money(income-expense);$('incomeTotal').textContent=money(income);$('expenseTotal').textContent=money(expense);$('count').textContent=filtered.length+' registros';$('periodLabel').textContent=month==='all'?'Todos los meses':new Date(month+'-02T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'});
+const kind=$('kindFilter').value;const list=filtered.filter(m=>kind==='all'||m.type===kind).sort((a,b)=>b.date.localeCompare(a.date)||b.created-b.created);$('movementList').innerHTML=list.length?list.map(m=>'<div class="item"><div><div class="item-title">'+escapeHtml(m.description)+'</div><div class="item-meta">'+escapeHtml(m.category)+' · '+new Date(m.date+'T12:00:00').toLocaleDateString('es-PE')+(m.note?' · '+escapeHtml(m.note):'')+'</div></div><div class="item-right '+m.type+'">'+(m.type==='income'?'+':'−')+money(m.amount)+'<button class="delete" data-delete="'+m.id+'" aria-label="Eliminar movimiento">×</button></div></div>').join(''):'<div class="empty">No hay movimientos para este filtro.</div>';document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>{if(confirm('¿Eliminar este movimiento?')){movements=movements.filter(m=>m.id!==b.dataset.delete);save()}}));}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){localStorage.setItem(KEY,JSON.stringify(movements));render()}
+$('movementForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return;movements.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,description:$('description').value.trim(),amount, date:$('date').value,category:$('category').value,note:$('note').value.trim(),created:Date.now()});save();$('movementForm').reset();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$('description').focus()});
+function fillMonths(){const months=[...new Set(movements.map(m=>monthKey(m.date)))].sort().reverse();const now=monthKey(new Date().toLocaleDateString('en-CA'));if(!months.includes(now))months.unshift(now);$('monthFilter').innerHTML='<option value="'+now+'">Mes actual</option><option value="all">Todos los meses</option>'+months.filter(m=>m!==now).map(m=>'<option value="'+m+'">'+new Date(m+'-02T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'})+'</option>').join('');}
+$('monthFilter').addEventListener('change',render);$('kindFilter').addEventListener('change',render);
+$('exportBtn').addEventListener('click',()=>{const rows=[['Fecha','Tipo','Descripción','Categoría','Monto (S/)','Nota'],...movements.map(m=>[m.date,m.type==='income'?'Ingreso':'Gasto',m.description,m.category,m.amount,m.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='control-total-movimientos.csv';a.click();URL.revokeObjectURL(a.href)});
+fillCategories();fillMonths();render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
