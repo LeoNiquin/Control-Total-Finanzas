@@ -46,6 +46,27 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 .closure-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}
 .closure-row small{display:block;color:var(--muted);margin-top:3px}
 @media(max-width:520px){.close-head{align-items:flex-start;flex-direction:column}.close-summary{grid-template-columns:1fr 1fr}.close-fields{grid-template-columns:1fr}}
+
+/* Módulo de deudas y cuentas por cobrar */
+.debt-panel{margin-top:26px;background:linear-gradient(145deg,#191d24,#101318);border:1px solid #b58c4055;border-radius:20px;padding:20px;box-shadow:0 16px 40px #0004}
+.debt-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.debt-total{background:#0d1015;border:1px solid var(--line);border-radius:14px;padding:15px}
+.debt-total small{display:block;color:var(--muted);margin-bottom:7px}.debt-total strong{font-size:22px}
+.debt-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.debt-form .wide{grid-column:1/-1}
+.debt-tabs{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.debt-tabs button{border:1px solid var(--line);background:#222630;color:var(--muted);padding:9px 13px;border-radius:10px;font-weight:700}
+.debt-tabs button.active{background:#493819;border-color:#b58c40;color:var(--gold2)}
+.debt-row{padding:14px 0;border-top:1px solid var(--line)}
+.debt-row-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.debt-person{font-weight:750}.debt-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.debt-amount{text-align:right;font-weight:800;color:var(--gold2);white-space:nowrap}
+.debt-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.debt-actions input{max-width:145px;padding:9px}
+.debt-actions .btn{padding:9px 12px;font-size:12px}
+.debt-history{font-size:12px;color:var(--muted);margin-top:9px;padding-left:12px;border-left:2px solid #80632e}
+.debt-history div{margin:4px 0}
+@media(max-width:520px){.debt-form{grid-template-columns:1fr}.debt-form .wide{grid-column:auto}.debt-cards{grid-template-columns:1fr 1fr}.debt-total strong{font-size:18px}}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
@@ -72,7 +93,30 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
  <div style="margin-top:22px"><h3 style="margin:0 0 8px;font-size:15px">Historial de cierres</h3><div id="closureHistory"><div class="empty">Aún no has registrado cierres.</div></div></div>
  <p style="color:var(--muted);font-size:11px;margin:12px 0 0">El cierre guarda una fotografía del resumen. No elimina ni modifica tus movimientos y nunca se ejecuta automáticamente.</p>
 </section>
-\n<div class="section-head"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
+\n
+<section class="debt-panel">
+ <div class="close-head"><div><h2 style="margin:0;font-size:19px">Deudas y cuentas pendientes</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Controla lo que te deben y lo que tienes que pagar.</p></div><span class="manual-tag">CONTROL DE DEUDAS</span></div>
+ <div class="debt-cards">
+  <div class="debt-total"><small>Me deben</small><strong id="receivableTotal" style="color:var(--green)">S/ 0.00</strong></div>
+  <div class="debt-total"><small>Yo debo</small><strong id="payableTotal" style="color:var(--red)">S/ 0.00</strong></div>
+ </div>
+ <div class="form-card" style="padding:16px;background:#11151b">
+  <h3 style="margin:0 0 12px">Registrar una deuda</h3>
+  <div class="type-switch"><button type="button" class="active income" id="receivableType">Me deben</button><button type="button" id="payableType">Yo debo</button></div>
+  <form id="debtForm" class="debt-form">
+   <div class="wide"><label class="field" for="debtPerson">Nombre de la persona</label><input id="debtPerson" maxlength="70" placeholder="Nombre completo" required></div>
+   <div><label class="field" for="debtAmount">Monto (S/)</label><input id="debtAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div>
+   <div><label class="field" for="debtDate">Fecha</label><input id="debtDate" type="date" required></div>
+   <div class="wide"><label class="field" for="debtNote">Detalle (opcional)</label><input id="debtNote" maxlength="120" placeholder="Motivo o acuerdo"></div>
+   <button class="btn full wide" type="submit">Guardar deuda</button>
+  </form>
+ </div>
+ <div class="debt-tabs"><button type="button" class="active" data-debt-filter="all">Todas</button><button type="button" data-debt-filter="receivable">Me deben</button><button type="button" data-debt-filter="payable">Yo debo</button></div>
+ <div id="debtList"><div class="empty">Todavía no has registrado deudas.</div></div>
+ <p style="color:var(--muted);font-size:11px;margin:12px 0 0">Los abonos reducen el saldo pendiente. Tú decides si cada cobro o pago también se registra como ingreso o gasto para evitar duplicarlo en tus movimientos.</p>
+</section>
+
+<div class="section-head"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
 <section class="grid">
 <div class="form-card"><h3>Agregar movimiento</h3>
 <div class="type-switch"><button type="button" class="active expense" data-type="expense">− Gasto</button><button type="button" data-type="income">＋ Ingreso</button></div>
@@ -110,6 +154,40 @@ $('movementForm').addEventListener('submit',e=>{e.preventDefault();const amount=
 function fillMonths(){const months=[...new Set(movements.map(m=>monthKey(m.date)))].sort().reverse();const now=monthKey(new Date().toLocaleDateString('en-CA'));if(!months.includes(now))months.unshift(now);$('monthFilter').innerHTML='<option value="'+now+'">Mes actual</option><option value="all">Todos los meses</option>'+months.filter(m=>m!==now).map(m=>'<option value="'+m+'">'+new Date(m+'-02T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'})+'</option>').join('');}
 $('monthFilter').addEventListener('change',render);$('kindFilter').addEventListener('change',render);
 $('exportBtn').addEventListener('click',()=>{const rows=[['Fecha','Tipo','Descripción','Categoría','Monto (S/)','Nota'],...movements.map(m=>[m.date,m.type==='income'?'Ingreso':'Gasto',m.description,m.category,m.amount,m.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='control-total-movimientos.csv';a.click();URL.revokeObjectURL(a.href)});
-fillCategories();fillMonths();render();updateClosePreview();renderClosures();
+
+const DEBT_KEY='control-total-debts-v1';let debts=JSON.parse(localStorage.getItem(DEBT_KEY)||'[]');let debtKind='receivable',debtFilter='all';
+$('debtDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+function setDebtKind(kind){debtKind=kind;$('receivableType').classList.toggle('active',kind==='receivable');$('receivableType').classList.toggle('income',kind==='receivable');$('payableType').classList.toggle('active',kind==='payable');$('payableType').classList.toggle('expense',kind==='payable')}
+$('receivableType').addEventListener('click',()=>setDebtKind('receivable'));$('payableType').addEventListener('click',()=>setDebtKind('payable'));
+document.querySelectorAll('[data-debt-filter]').forEach(b=>b.addEventListener('click',()=>{debtFilter=b.dataset.debtFilter;document.querySelectorAll('[data-debt-filter]').forEach(x=>x.classList.toggle('active',x===b));renderDebts()}));
+function saveDebts(){localStorage.setItem(DEBT_KEY,JSON.stringify(debts));renderDebts()}
+function renderDebts(){
+ const receivable=debts.filter(d=>d.kind==='receivable').reduce((a,d)=>a+d.remaining,0),payable=debts.filter(d=>d.kind==='payable').reduce((a,d)=>a+d.remaining,0);
+ $('receivableTotal').textContent=money(receivable);$('payableTotal').textContent=money(payable);
+ const rows=debts.filter(d=>debtFilter==='all'||d.kind===debtFilter).slice().sort((a,b)=>b.created-a.created);
+ $('debtList').innerHTML=rows.length?rows.map(d=>{
+  const payments=(d.payments||[]).slice().reverse();
+  return '<div class="debt-row"><div class="debt-row-top"><div><div class="debt-person">'+escapeHtml(d.person)+'</div><div class="debt-meta">'+(d.kind==='receivable'?'Te deben':'Debes a')+' · '+escapeHtml(d.date)+(d.note?' · '+escapeHtml(d.note):'')+'</div><div class="debt-meta">Monto inicial: '+money(d.amount)+' · '+(d.remaining<=0?'Cancelada':'Pendiente')+'</div></div><div class="debt-amount">'+money(d.remaining)+'<div class="debt-meta">saldo pendiente</div></div></div>'+
+  (d.remaining>0?'<div class="debt-actions"><input type="number" min="0.01" max="'+d.remaining+'" step="0.01" placeholder="Monto del abono" id="pay-'+d.id+'"><button class="btn secondary" type="button" data-payment="'+d.id+'">'+(d.kind==='receivable'?'Registrar cobro':'Registrar pago')+'</button></div>':'')+
+  (payments.length?'<div class="debt-history"><strong>Historial de abonos</strong>'+payments.map(p=>'<div>'+escapeHtml(p.date)+' · '+money(p.amount)+' · '+(p.kind==='receivable'?'Cobro':'Pago')+'</div>').join('')+'</div>':'')+'</div>'
+ }).join(''):'<div class="empty">No hay deudas en esta sección.</div>';
+ document.querySelectorAll('[data-payment]').forEach(b=>b.addEventListener('click',()=>registerDebtPayment(b.dataset.payment)));
+}
+$('debtForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('debtAmount').value);const person=$('debtPerson').value.trim();if(!person||!Number.isFinite(amount)||amount<=0)return;debts.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),kind:debtKind,person,amount,remaining:amount,date:$('debtDate').value,note:$('debtNote').value.trim(),created:Date.now(),payments:[]});saveDebts();$('debtForm').reset();$('debtDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$('debtPerson').focus()});
+function registerDebtPayment(id){
+ const d=debts.find(x=>x.id===id);if(!d)return;const field=$('pay-'+id);const amount=Number(field&&field.value);
+ if(!Number.isFinite(amount)||amount<=0){alert('Ingresa un monto válido.');return}
+ if(amount>d.remaining+0.000001){alert('El abono no puede ser mayor al saldo pendiente de '+money(d.remaining)+'.');return}
+ const verb=d.kind==='receivable'?'cobro':'pago';
+ if(!confirm('¿Registrar '+verb+' de '+money(amount)+' para '+d.person+'?'))return;
+ const addToMovements=confirm('¿También deseas registrar este '+verb+' en tus movimientos como '+(d.kind==='receivable'?'INGRESO':'GASTO')+'?\n\nElige Cancelar para guardar solo el abono y evitar duplicarlo.');
+ const date=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ d.remaining=Math.max(0,Math.round((d.remaining-amount)*100)/100);
+ d.payments=d.payments||[];d.payments.push({amount,date,kind:d.kind,created:Date.now()});
+ if(addToMovements){movements.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+1),type:d.kind==='receivable'?'income':'expense',description:(d.kind==='receivable'?'Cobro de: ':'Pago de deuda: ')+d.person,amount,date,category:'Deudas',note:'Abono registrado desde el módulo de deudas',created:Date.now()});save()}
+ saveDebts();if(addToMovements)render();
+}
+
+fillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
