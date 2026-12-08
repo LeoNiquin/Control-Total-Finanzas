@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111111"><meta name="description" content="Control Total: organiza tus ingresos, gastos y ahorros.">
+<meta name="theme-color" content="#111111"><meta name="description" content="Control Total: organiza tus ingresos, gastos y ahorros."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Control Total"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Control Total – Finanzas</title>
 <style>
@@ -67,6 +67,14 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 .debt-history{font-size:12px;color:var(--muted);margin-top:9px;padding-left:12px;border-left:2px solid #80632e}
 .debt-history div{margin:4px 0}
 @media(max-width:520px){.debt-form{grid-template-columns:1fr}.debt-form .wide{grid-column:auto}.debt-cards{grid-template-columns:1fr 1fr}.debt-total strong{font-size:18px}}
+
+/* Respaldo local automático y herramientas de recuperación */
+.backup-panel{margin-top:26px;background:linear-gradient(145deg,#171d24,#101318);border:1px solid #b58c4055;border-radius:20px;padding:20px;box-shadow:0 16px 40px #0004}
+.backup-status{display:flex;gap:9px;align-items:center;color:var(--green);font-size:13px;margin:10px 0 15px}
+.backup-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #54d69a88}
+.backup-actions{display:flex;gap:9px;flex-wrap:wrap}.backup-actions .btn{font-size:13px}
+.backup-help{font-size:12px;line-height:1.55;color:var(--muted);margin:13px 0 0}
+@media(max-width:520px){.backup-actions{display:grid;grid-template-columns:1fr 1fr}.backup-actions .btn{padding:11px 8px}}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
@@ -129,7 +137,20 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 </form></div>
 <div class="list-card"><h3>Últimos movimientos</h3><div class="filters"><select id="monthFilter" aria-label="Filtrar por mes"></select><select id="kindFilter" aria-label="Filtrar por tipo"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div><div id="movementList"><div class="empty">Todavía no hay movimientos.<br>Registra tu primer ingreso o gasto.</div></div></div>
 </section>
-<div class="bottom-note">Tus datos se guardan en este dispositivo. Haz copias CSV periódicamente.</div>
+
+<section class="backup-panel">
+ <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Tus datos se guardan automáticamente dentro de este iPhone.</p></div><span class="manual-tag">SOLO LOCAL</span></div>
+ <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Preparando respaldo automático…</span></div>
+ <div class="backup-actions">
+  <button class="btn secondary" type="button" id="backupNow">Crear copia ahora</button>
+  <button class="btn secondary" type="button" id="restoreBackup">Restaurar última copia</button>
+  <button class="btn" type="button" id="downloadBackup">Descargar respaldo</button>
+  <button class="btn secondary" type="button" id="importBackupBtn">Importar respaldo</button>
+ </div>
+ <input id="backupFile" type="file" accept="application/json,.json" hidden>
+ <p class="backup-help">El respaldo automático conserva las últimas 20 versiones dentro del almacenamiento de esta aplicación. Para pasar tus datos a otro iPhone, descarga el archivo de respaldo y luego impórtalo allí. No se envía información a internet.</p>
+</section>
+\n<div class="bottom-note">Tus datos se guardan localmente en este iPhone. Conserva también un archivo de respaldo fuera del dispositivo.</div>
 </main>
 <script>
 const KEY='control-total-movements-v1',CLOSE_KEY='control-total-closures-v1';let movements=JSON.parse(localStorage.getItem(KEY)||'[]');let closures=JSON.parse(localStorage.getItem(CLOSE_KEY)||'[]');let type='expense';
@@ -142,14 +163,14 @@ function monthKey(d){return d.slice(0,7)}function currentMonth(){return monthKey
 function render(){const month=$('monthFilter').value||monthKey(new Date().toLocaleDateString('en-CA'));const filtered=movements.filter(m=>month==='all'||monthKey(m.date)===month);const income=filtered.filter(m=>m.type==='income').reduce((a,m)=>a+m.amount,0),expense=filtered.filter(m=>m.type==='expense').reduce((a,m)=>a+m.amount,0);$('balance').textContent=money(income-expense);$('incomeTotal').textContent=money(income);$('expenseTotal').textContent=money(expense);$('count').textContent=filtered.length+' registros';$('periodLabel').textContent=month==='all'?'Todos los meses':new Date(month+'-02T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'});
 const kind=$('kindFilter').value;const list=filtered.filter(m=>kind==='all'||m.type===kind).sort((a,b)=>b.date.localeCompare(a.date)||b.created-b.created);$('movementList').innerHTML=list.length?list.map(m=>'<div class="item"><div><div class="item-title">'+escapeHtml(m.description)+'</div><div class="item-meta">'+escapeHtml(m.category)+' · '+new Date(m.date+'T12:00:00').toLocaleDateString('es-PE')+(m.note?' · '+escapeHtml(m.note):'')+'</div></div><div class="item-right '+m.type+'">'+(m.type==='income'?'+':'−')+money(m.amount)+'<button class="delete" data-delete="'+m.id+'" aria-label="Eliminar movimiento">×</button></div></div>').join(''):'<div class="empty">No hay movimientos para este filtro.</div>';document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>{if(confirm('¿Eliminar este movimiento?')){movements=movements.filter(m=>m.id!==b.dataset.delete);save()}}));}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function save(){localStorage.setItem(KEY,JSON.stringify(movements));fillMonths();render();updateClosePreview()}
+function save(){localStorage.setItem(KEY,JSON.stringify(movements));fillMonths();render();updateClosePreview();scheduleAutomaticBackup()}
 function getCloseTotals(from,to){const rows=movements.filter(m=>m.date>=from&&m.date<=to);const inc=rows.filter(m=>m.type==='income').reduce((a,m)=>a+m.amount,0);const exp=rows.filter(m=>m.type==='expense').reduce((a,m)=>a+m.amount,0);return {inc,exp,balance:inc-exp,count:rows.length}}
 function updateClosePreview(){const from=$('closeFrom').value,to=$('closeTo').value;if(!from||!to||from>to){$('closeIncome').textContent=money(0);$('closeExpense').textContent=money(0);$('closeBalance').textContent=money(0);return}const t=getCloseTotals(from,to);$('closeIncome').textContent=money(t.inc);$('closeExpense').textContent=money(t.exp);$('closeBalance').textContent=money(t.balance)}
 function renderClosures(){const host=$('closureHistory');host.innerHTML=closures.length?closures.slice().reverse().map(c=>'<div class="closure-row"><div><strong>'+escapeHtml(c.from)+' al '+escapeHtml(c.to)+'</strong><small>'+c.count+' movimientos · Registrado '+new Date(c.created).toLocaleString('es-PE')+'</small></div><div style="text-align:right"><strong>'+money(c.balance)+'</strong><small>Ingresos '+money(c.inc)+' · Gastos '+money(c.exp)+'</small></div></div>').join(''):'<div class="empty">Aún no has registrado cierres.</div>'}
 const firstDay=new Date(new Date().getFullYear(),new Date().getMonth(),1);$('closeFrom').value=new Date(firstDay.getTime()-firstDay.getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('closeTo').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 $('closeFrom').addEventListener('change',updateClosePreview);$('closeTo').addEventListener('change',updateClosePreview);
-$('closeNow').addEventListener('click',()=>{const from=$('closeFrom').value,to=$('closeTo').value;if(!from||!to||from>to){alert('Revisa las fechas del periodo.');return}const t=getCloseTotals(from,to);if(!confirm('¿Registrar manualmente el cierre del '+from+' al '+to+'?\nIngresos: '+money(t.inc)+'\nGastos: '+money(t.exp)+'\nResultado: '+money(t.balance)+'\n\nTus movimientos se conservarán.'))return;closures.push({id:Date.now().toString(),from,to,...t,created:Date.now()});localStorage.setItem(CLOSE_KEY,JSON.stringify(closures));renderClosures();alert('Cierre registrado correctamente.')});
+$('closeNow').addEventListener('click',()=>{const from=$('closeFrom').value,to=$('closeTo').value;if(!from||!to||from>to){alert('Revisa las fechas del periodo.');return}const t=getCloseTotals(from,to);if(!confirm('¿Registrar manualmente el cierre del '+from+' al '+to+'?\nIngresos: '+money(t.inc)+'\nGastos: '+money(t.exp)+'\nResultado: '+money(t.balance)+'\n\nTus movimientos se conservarán.'))return;closures.push({id:Date.now().toString(),from,to,...t,created:Date.now()});localStorage.setItem(CLOSE_KEY,JSON.stringify(closures));renderClosures();scheduleAutomaticBackup();alert('Cierre registrado correctamente.')});
 $('movementForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return;movements.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,description:$('description').value.trim(),amount, date:$('date').value,category:$('category').value,note:$('note').value.trim(),created:Date.now()});save();$('movementForm').reset();$('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);$('description').focus()});
 function fillMonths(){const months=[...new Set(movements.map(m=>monthKey(m.date)))].sort().reverse();const now=monthKey(new Date().toLocaleDateString('en-CA'));if(!months.includes(now))months.unshift(now);$('monthFilter').innerHTML='<option value="'+now+'">Mes actual</option><option value="all">Todos los meses</option>'+months.filter(m=>m!==now).map(m=>'<option value="'+m+'">'+new Date(m+'-02T12:00:00').toLocaleDateString('es-PE',{month:'long',year:'numeric'})+'</option>').join('');}
 $('monthFilter').addEventListener('change',render);$('kindFilter').addEventListener('change',render);
@@ -160,7 +181,7 @@ $('debtDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).to
 function setDebtKind(kind){debtKind=kind;$('receivableType').classList.toggle('active',kind==='receivable');$('receivableType').classList.toggle('income',kind==='receivable');$('payableType').classList.toggle('active',kind==='payable');$('payableType').classList.toggle('expense',kind==='payable')}
 $('receivableType').addEventListener('click',()=>setDebtKind('receivable'));$('payableType').addEventListener('click',()=>setDebtKind('payable'));
 document.querySelectorAll('[data-debt-filter]').forEach(b=>b.addEventListener('click',()=>{debtFilter=b.dataset.debtFilter;document.querySelectorAll('[data-debt-filter]').forEach(x=>x.classList.toggle('active',x===b));renderDebts()}));
-function saveDebts(){localStorage.setItem(DEBT_KEY,JSON.stringify(debts));renderDebts()}
+function saveDebts(){localStorage.setItem(DEBT_KEY,JSON.stringify(debts));renderDebts();scheduleAutomaticBackup()}
 function renderDebts(){
  const receivable=debts.filter(d=>d.kind==='receivable').reduce((a,d)=>a+d.remaining,0),payable=debts.filter(d=>d.kind==='payable').reduce((a,d)=>a+d.remaining,0);
  $('receivableTotal').textContent=money(receivable);$('payableTotal').textContent=money(payable);
@@ -188,6 +209,29 @@ function registerDebtPayment(id){
  saveDebts();if(addToMovements)render();
 }
 
-fillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();
+
+/* Respaldo automático local: IndexedDB + alternativa localStorage */
+const BACKUP_DB='control-total-backups-db',BACKUP_STORE='snapshots',BACKUP_FALLBACK='control-total-backups-fallback-v1';
+function openBackupDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no disponible'));return}const req=indexedDB.open(BACKUP_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(BACKUP_STORE))db.createObjectStore(BACKUP_STORE,{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function currentBackup(){return {format:'control-total-backup',version:1,createdAt:new Date().toISOString(),movements,closures,debts}}
+async function writeAutomaticBackup(){
+ const snap=currentBackup();
+ try{const db=await openBackupDB();await new Promise((resolve,reject)=>{const tx=db.transaction(BACKUP_STORE,'readwrite'),store=tx.objectStore(BACKUP_STORE);store.add(snap);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});await new Promise((resolve,reject)=>{const tx=db.transaction(BACKUP_STORE,'readwrite'),store=tx.objectStore(BACKUP_STORE),req=store.getAll();req.onsuccess=()=>{const all=req.result||[];all.sort((a,b)=>a.id-b.id);all.slice(0,Math.max(0,all.length-20)).forEach(x=>store.delete(x.id))};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();$('backupStatus').textContent='Respaldo automático actualizado · '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});}
+ catch(err){try{let all=JSON.parse(localStorage.getItem(BACKUP_FALLBACK)||'[]');all.push(snap);all=all.slice(-20);localStorage.setItem(BACKUP_FALLBACK,JSON.stringify(all));$('backupStatus').textContent='Respaldo automático local actualizado';}catch(e){$('backupStatus').textContent='No se pudo crear el respaldo local. Descarga una copia.';}}
+}
+let backupTimer;
+function scheduleAutomaticBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(writeAutomaticBackup,250)}
+async function getLatestBackup(){
+ try{const db=await openBackupDB();const snap=await new Promise((resolve,reject)=>{const tx=db.transaction(BACKUP_STORE,'readonly'),req=tx.objectStore(BACKUP_STORE).getAll();req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>b.id-a.id)[0]||null);req.onerror=()=>reject(req.error)});db.close();if(snap)return snap}catch(e){}
+ const all=JSON.parse(localStorage.getItem(BACKUP_FALLBACK)||'[]');return all.length?all[all.length-1]:null;
+}
+function validateBackup(data){return !!data&&data.format==='control-total-backup'&&data.version===1&&Array.isArray(data.movements)&&Array.isArray(data.closures)&&Array.isArray(data.debts)}
+function applyBackup(data){movements=data.movements;closures=data.closures;debts=data.debts;localStorage.setItem(KEY,JSON.stringify(movements));localStorage.setItem(CLOSE_KEY,JSON.stringify(closures));localStorage.setItem(DEBT_KEY,JSON.stringify(debts));fillMonths();render();renderClosures();renderDebts();updateClosePreview();scheduleAutomaticBackup()}
+$('backupNow').addEventListener('click',async()=>{await writeAutomaticBackup();alert('Copia de seguridad local creada.')});
+$('restoreBackup').addEventListener('click',async()=>{const snap=await getLatestBackup();if(!snap){alert('Todavía no existe una copia automática.');return}if(!confirm('¿Restaurar la última copia automática? Los datos actuales serán reemplazados por los de esa copia.'))return;applyBackup(snap);alert('Respaldo restaurado correctamente.')});
+$('downloadBackup').addEventListener('click',()=>{const data=currentBackup(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='control-total-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validateBackup(data))throw new Error('Formato inválido');if(!confirm('¿Importar este respaldo? Se reemplazarán los datos actuales de la aplicación.'))return;applyBackup(data);alert('Respaldo importado correctamente.')}catch(err){alert('No se pudo importar. Verifica que sea un respaldo válido de Control Total.')}finally{e.target.value=''}});
+\nfillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
