@@ -26,8 +26,10 @@ jobs:
         with:
           node-version: 20
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Preparar Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -41,7 +43,7 @@ jobs:
       - name: Preparar archivos web locales
         run: |
           mkdir -p www
-          cp index.html manifest.webmanifest icon.svg www/
+          cp index.html manifest.webmanifest icon.svg sw.js www/
 
       - name: Crear proyecto Android
         run: npx cap add android
