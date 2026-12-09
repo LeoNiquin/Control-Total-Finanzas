@@ -142,9 +142,13 @@ main{padding-top:22px}
 
 /* Fecha automática en registros: corrección manual opcional */
 .today-date{font-weight:750;color:var(--gold2);padding:11px 0 7px;font-size:14px}.date-toggle{padding:8px 11px;font-size:11px;margin-top:2px}.date-edit{margin-top:8px;padding:10px 12px;border:1px solid #b58c4055;border-radius:12px;background:#11151c}.date-edit[hidden]{display:none}
+
+/* Instalación PWA */
+.header-actions{display:flex;align-items:center;gap:9px}.header-actions .btn{font-size:12px;padding:10px 12px}#installBtn{display:inline-flex;align-items:center;gap:5px;border-color:#c49a45;color:var(--gold2)}#installBtn[hidden]{display:none!important}
+@media(max-width:520px){header{gap:8px;padding-left:12px;padding-right:12px}.header-actions{gap:6px}.header-actions .btn{font-size:10px;padding:9px 8px}.brand{gap:8px}.brand strong{font-size:14px}.brand small{font-size:10px}.logo{width:36px;height:36px}}
 </style></head>
 <body>
-<header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
+<header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><div class="header-actions"><button class="btn secondary" id="installBtn" type="button">＋ Instalar app</button><button class="btn secondary" id="exportBtn">Exportar CSV</button></div></header>
 <nav class="main-nav" aria-label="Opciones principales"><a href="#resumen" data-page="resumen" class="active"><span class="nav-icon">🏠</span><span>Resumen</span></a><a href="#gastos" data-page="gastos"><span class="nav-icon">🧾</span><span>Gastos</span></a><a href="#movimientos" data-page="movimientos"><span class="nav-icon">📊</span><span>Movimientos</span></a><a href="#deudas" data-page="deudas"><span class="nav-icon">🤝</span><span>Deudas</span></a><a href="#caja" data-page="caja"><span class="nav-icon">💰</span><span>Caja</span></a><a href="#respaldo" data-page="respaldo"><span class="nav-icon">☁️</span><span>Respaldo</span></a></nav>
 <main>
 <section class="app-page active" id="page-resumen" data-title="Resumen">
@@ -412,5 +416,19 @@ fillCategories();fillMonths();render();renderExpenses();updateClosePreview();ren
  openPage(pages.some(p=>p.id==='page-'+initial)?initial:'resumen');
 })();
 
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
+
+/* Instalación en Android y guía para iPhone */
+let deferredInstallPrompt=null;
+const installButton=document.getElementById('installBtn');
+function isInstalledPwa(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}
+if(isInstalledPwa()){installButton.hidden=true}else{
+ installButton.addEventListener('click',async()=>{
+  if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice&&choice.outcome==='accepted')installButton.hidden=true;deferredInstallPrompt=null;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(ios?'Para instalar Control Total en iPhone:\\n1. Abre esta página en Safari.\\n2. Pulsa el botón Compartir.\\n3. Elige “Añadir a pantalla de inicio”.\\n4. Pulsa “Añadir”.':'Para instalar Control Total:\\nAbre esta página en Chrome y usa el menú ⋮ → “Instalar aplicación” o “Añadir a pantalla de inicio”.');
+ });
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installButton.hidden=false});
+window.addEventListener('appinstalled',()=>{installButton.hidden=true;deferredInstallPrompt=null});
+\nif('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=11',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
 </script></body></html>
