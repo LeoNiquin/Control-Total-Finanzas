@@ -283,6 +283,6 @@ $('restoreBackup').addEventListener('click',async()=>{const snap=await getLatest
 $('downloadBackup').addEventListener('click',()=>{const data=currentBackup(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='control-total-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validateBackup(data))throw new Error('Formato inválido');if(!confirm('¿Importar este respaldo? Se reemplazarán los datos actuales de la aplicación.'))return;applyBackup(data);alert('Respaldo importado correctamente.')}catch(err){alert('No se pudo importar. Verifica que sea un respaldo válido de Control Total.')}finally{e.target.value=''}});
-\nfillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();initializeCloud();
+fillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();initializeCloud();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
 </script></body></html>
