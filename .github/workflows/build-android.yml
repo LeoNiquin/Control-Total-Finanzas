@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "manifest.webmanifest"
       - "icon.svg"
+      - "sw.js"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/build-android.yml"
@@ -27,7 +28,7 @@ jobs:
           node-version: 20
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools,platforms;android-35,build-tools;35.0.0"
           accept-android-sdk-licenses: true
