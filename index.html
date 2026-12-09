@@ -110,18 +110,35 @@ input,select{background:linear-gradient(145deg,#171b23,#0b0d12);box-shadow:inset
 @media(max-width:760px){.card,.form-card,.list-card,.close-panel,.debt-panel,.backup-panel{box-shadow:0 8px 0 #050609,0 15px 25px #0007,inset 0 1px #ffffff10}.card.total{box-shadow:0 7px 0 #493515,0 17px 28px #0008,inset 0 1px #fff4}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+/* Navegación por pantallas independientes */
+.main-nav{position:relative;top:auto;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:1120px;margin:18px auto 0;padding:0 18px;background:transparent;border:0;backdrop-filter:none}
+.main-nav a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;text-decoration:none;color:#c5c8ce;background:linear-gradient(145deg,#252a34,#13161d);border:1px solid #3a3f49;border-radius:16px;padding:13px 8px;font-size:12px;font-weight:750;white-space:normal;box-shadow:0 5px 0 #07090d,0 10px 18px #0006,inset 0 1px #ffffff12;transition:transform .2s,border-color .2s,background .2s}
+.main-nav a.active,.main-nav a:hover{color:var(--gold2);border-color:#c49a45;background:linear-gradient(145deg,#44351d,#1c1a16);transform:translateY(-2px)}
+.nav-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#3b3324,#1b1d23);font-size:21px;box-shadow:inset 0 1px #ffffff20,0 4px 8px #0006}
+.app-page{display:none;animation:pageIn .22s ease both}.app-page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.app-page>.section-head:first-child{margin-top:8px}
+.app-page .welcome{margin-top:8px}
+main{padding-top:22px}
+@media(max-width:760px){.main-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px;padding:0 12px}.main-nav a{padding:11px 5px;font-size:11px;border-radius:14px}.nav-icon{width:35px;height:35px;font-size:20px}main{padding:18px 13px 45px}}
+@media(max-width:390px){.main-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.main-nav a:last-child{grid-column:span 2;flex-direction:row}.main-nav a:last-child .nav-icon{width:32px;height:32px}}
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
-<nav class="main-nav" aria-label="Secciones"><a href="#resumen">Resumen</a><a href="#movimientos">Movimientos</a><a href="#deudas">Deudas</a><a href="#caja">Cierre de caja</a><a href="#respaldo">Respaldo</a></nav>
+<nav class="main-nav" aria-label="Opciones principales"><a href="#resumen" data-page="resumen" class="active"><span class="nav-icon">🏠</span><span>Resumen</span></a><a href="#movimientos" data-page="movimientos"><span class="nav-icon">📊</span><span>Movimientos</span></a><a href="#deudas" data-page="deudas"><span class="nav-icon">🤝</span><span>Deudas</span></a><a href="#caja" data-page="caja"><span class="nav-icon">💰</span><span>Caja</span></a><a href="#respaldo" data-page="respaldo"><span class="nav-icon">☁️</span><span>Respaldo</span></a></nav>
 <main>
+<section class="app-page active" id="page-resumen" data-title="Resumen">
 <div class="welcome"><div><h1>Tu dinero, bajo control.</h1><p>Registra tus movimientos y conoce cómo va tu bolsillo.</p></div><div class="period" id="periodLabel">Este mes</div></div>
 <section class="cards" id="resumen">
 <div class="card total"><label>Saldo disponible</label><div class="amount gold" id="balance">S/ 0.00</div></div>
 <div class="card"><label>Ingresos</label><div class="amount green" id="incomeTotal">S/ 0.00</div></div>
 <div class="card"><label>Gastos</label><div class="amount red" id="expenseTotal">S/ 0.00</div></div>
 </section>
+</section>
 
+<section class="app-page" id="page-movimientos" data-title="Movimientos">
 <div class="section-head" id="movimientos"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
 <section class="grid">
 <div class="form-card"><h3>Agregar movimiento</h3>
@@ -135,7 +152,9 @@ input,select{background:linear-gradient(145deg,#171b23,#0b0d12);box-shadow:inset
 </form></div>
 <div class="list-card"><h3>Últimos movimientos</h3><div class="filters"><select id="monthFilter" aria-label="Filtrar por mes"></select><select id="kindFilter" aria-label="Filtrar por tipo"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div><div id="movementList"><div class="empty">Todavía no hay movimientos.<br>Registra tu primer ingreso o gasto.</div></div></div>
 </section>
+</section>
 
+<section class="app-page" id="page-deudas" data-title="Deudas">
 <div class="section-head" id="deudas"><h2>Deudas y cuentas pendientes</h2></div><section class="debt-panel">
  <div class="close-head"><div><h2 style="margin:0;font-size:19px">Deudas y cuentas pendientes</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Controla lo que te deben y lo que tienes que pagar.</p></div><span class="manual-tag">CONTROL DE DEUDAS</span></div>
  <div class="debt-cards">
@@ -157,7 +176,9 @@ input,select{background:linear-gradient(145deg,#171b23,#0b0d12);box-shadow:inset
  <div id="debtList"><div class="empty">Todavía no has registrado deudas.</div></div>
  <p style="color:var(--muted);font-size:11px;margin:12px 0 0">Los abonos reducen el saldo pendiente. Tú decides si cada cobro o pago también se registra como ingreso o gasto para evitar duplicarlo en tus movimientos.</p>
 </section>
+</section>
 
+<section class="app-page" id="page-caja" data-title="Control de caja">
 <div class="section-head" id="caja"><h2>Control de caja</h2></div><section class="close-panel">
  <div class="close-head"><div><h2>Cierre de caja</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Revisa un periodo y registra el cierre cuando tú decidas.</p></div><span class="manual-tag">● SOLO MANUAL</span></div>
  <div class="close-fields">
@@ -173,7 +194,9 @@ input,select{background:linear-gradient(145deg,#171b23,#0b0d12);box-shadow:inset
  <div style="margin-top:22px"><h3 style="margin:0 0 8px;font-size:15px">Historial de cierres</h3><div id="closureHistory"><div class="empty">Aún no has registrado cierres.</div></div></div>
  <p style="color:var(--muted);font-size:11px;margin:12px 0 0">El cierre guarda una fotografía del resumen. No elimina ni modifica tus movimientos y nunca se ejecuta automáticamente.</p>
 </section>
+</section>
 
+<section class="app-page" id="page-respaldo" data-title="Respaldo">
 <div class="section-head" id="respaldo"><h2>Seguridad de tus datos</h2></div><section class="backup-panel">
  <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Copia automática local y en tu nube privada.</p></div><span class="manual-tag">LOCAL + FIREBASE</span></div>
  <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Preparando respaldo automático…</span></div>
@@ -284,5 +307,21 @@ $('downloadBackup').addEventListener('click',()=>{const data=currentBackup(),blo
 $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validateBackup(data))throw new Error('Formato inválido');if(!confirm('¿Importar este respaldo? Se reemplazarán los datos actuales de la aplicación.'))return;applyBackup(data);alert('Respaldo importado correctamente.')}catch(err){alert('No se pudo importar. Verifica que sea un respaldo válido de Control Total.')}finally{e.target.value=''}});
 fillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();initializeCloud();
+// Navegación: cada opción abre su propia pantalla sin borrar ni reiniciar datos.
+(function(){
+ const links=[...document.querySelectorAll('.main-nav [data-page]')];
+ const pages=[...document.querySelectorAll('.app-page')];
+ function openPage(name){
+  const valid=pages.some(p=>p.id==='page-'+name);if(!valid)return;
+  pages.forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+  links.forEach(a=>{const on=a.dataset.page===name;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  history.replaceState(null,'','#'+name);
+  window.scrollTo({top:0,behavior:'smooth'});
+ }
+ links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openPage(a.dataset.page)}));
+ const initial=location.hash.replace('#','');
+ openPage(pages.some(p=>p.id==='page-'+initial)?initial:'resumen');
+})();
+
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
 </script></body></html>
