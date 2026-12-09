@@ -1,14 +1,17 @@
 {
   "name": "Control Total – Finanzas",
   "short_name": "Control Total",
-  "description": "Aplicación personal de finanzas con respaldo automático local.",
+  "description": "Aplicación personal de finanzas con respaldo automático local y sincronización privada en Firebase.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#090b0f",
   "theme_color": "#111111",
-  "categories": ["finance", "productivity"],
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "icon.svg",
