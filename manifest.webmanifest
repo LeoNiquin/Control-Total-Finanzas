@@ -1,7 +1,7 @@
 {
   "name": "Control Total – Finanzas",
   "short_name": "Control Total",
-  "description": "Aplicación personal de finanzas con respaldo automático local y sincronización privada en Firebase.",
+  "description": "Tus ingresos, gastos, deudas y caja en una aplicación personal.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -17,7 +17,11 @@
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
   ]
 }
