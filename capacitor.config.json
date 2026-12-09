@@ -1,0 +1,11 @@
+{
+  "appId": "com.leoniquin.controltotalfinanzas",
+  "appName": "Control Total",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
