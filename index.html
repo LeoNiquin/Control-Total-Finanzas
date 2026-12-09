@@ -323,5 +323,5 @@ fillCategories();fillMonths();render();updateClosePreview();renderClosures();ren
  openPage(pages.some(p=>p.id==='page-'+initial)?initial:'resumen');
 })();
 
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=9',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('No se pudo actualizar el service worker:',err)));
 </script></body></html>
