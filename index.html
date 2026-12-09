@@ -75,34 +75,36 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 .backup-actions{display:flex;gap:9px;flex-wrap:wrap}.backup-actions .btn{font-size:13px}
 .backup-help{font-size:12px;line-height:1.55;color:var(--muted);margin:13px 0 0}
 @media(max-width:520px){.backup-actions{display:grid;grid-template-columns:1fr 1fr}.backup-actions .btn{padding:11px 8px}}
+
+/* Navegación y jerarquía visual */
+.main-nav{position:sticky;top:77px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:10px max(18px,calc((100vw - 1120px)/2));background:#0d0f13ed;border-bottom:1px solid #ffffff12;backdrop-filter:blur(14px);scrollbar-width:none}.main-nav::-webkit-scrollbar{display:none}.main-nav a{flex:0 0 auto;text-decoration:none;color:#c5c8ce;background:#191d24;border:1px solid #30343d;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:700;white-space:nowrap}.main-nav a:focus,.main-nav a:hover{color:var(--gold2);border-color:#b58c40;background:#292318}main>section,main>.section-head{scroll-margin-top:145px}main>.section-head{margin-top:34px;padding-bottom:10px;border-bottom:1px solid #ffffff14}main>.section-head h2{font-size:20px;letter-spacing:.1px}.close-panel,.debt-panel,.backup-panel{margin-top:14px}@media(max-width:760px){.main-nav{top:73px;padding-top:9px;padding-bottom:9px}.main-nav a{padding:8px 12px}}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
+<nav class="main-nav" aria-label="Secciones"><a href="#resumen">Resumen</a><a href="#movimientos">Movimientos</a><a href="#deudas">Deudas</a><a href="#caja">Cierre de caja</a><a href="#respaldo">Respaldo</a></nav>
 <main>
 <div class="welcome"><div><h1>Tu dinero, bajo control.</h1><p>Registra tus movimientos y conoce cómo va tu bolsillo.</p></div><div class="period" id="periodLabel">Este mes</div></div>
-<section class="cards">
+<section class="cards" id="resumen">
 <div class="card total"><label>Saldo disponible</label><div class="amount gold" id="balance">S/ 0.00</div></div>
 <div class="card"><label>Ingresos</label><div class="amount green" id="incomeTotal">S/ 0.00</div></div>
 <div class="card"><label>Gastos</label><div class="amount red" id="expenseTotal">S/ 0.00</div></div>
 </section>
 
-<section class="close-panel">
- <div class="close-head"><div><h2>Cierre de caja</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Revisa un periodo y registra el cierre cuando tú decidas.</p></div><span class="manual-tag">● SOLO MANUAL</span></div>
- <div class="close-fields">
-  <div><label class="field" for="closeFrom">Desde</label><input type="date" id="closeFrom"></div>
-  <div><label class="field" for="closeTo">Hasta</label><input type="date" id="closeTo"></div>
- </div>
- <div class="close-summary">
-  <div class="close-stat"><small>Ingresos del periodo</small><strong id="closeIncome" style="color:var(--green)">S/ 0.00</strong></div>
-  <div class="close-stat"><small>Gastos del periodo</small><strong id="closeExpense" style="color:var(--red)">S/ 0.00</strong></div>
-  <div class="close-stat"><small>Resultado</small><strong id="closeBalance" style="color:var(--gold2)">S/ 0.00</strong></div>
- </div>
- <button class="btn" id="closeNow" type="button">Registrar cierre manual</button>
- <div style="margin-top:22px"><h3 style="margin:0 0 8px;font-size:15px">Historial de cierres</h3><div id="closureHistory"><div class="empty">Aún no has registrado cierres.</div></div></div>
- <p style="color:var(--muted);font-size:11px;margin:12px 0 0">El cierre guarda una fotografía del resumen. No elimina ni modifica tus movimientos y nunca se ejecuta automáticamente.</p>
+<div class="section-head" id="movimientos"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
+<section class="grid">
+<div class="form-card"><h3>Agregar movimiento</h3>
+<div class="type-switch"><button type="button" class="active expense" data-type="expense">− Gasto</button><button type="button" data-type="income">＋ Ingreso</button></div>
+<form id="movementForm">
+<label class="field" for="description">¿En qué fue?</label><input id="description" placeholder="Ej. Compra de alimentos" maxlength="70" required>
+<div class="form-row"><div><label class="field" for="amount">Monto (S/)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div><div><label class="field" for="date">Fecha</label><input id="date" type="date" required></div></div>
+<label class="field" for="category">Categoría</label><select id="category"></select>
+<label class="field" for="note">Nota (opcional)</label><input id="note" maxlength="120" placeholder="Detalle adicional">
+<button class="btn full" type="submit">Guardar movimiento</button>
+</form></div>
+<div class="list-card"><h3>Últimos movimientos</h3><div class="filters"><select id="monthFilter" aria-label="Filtrar por mes"></select><select id="kindFilter" aria-label="Filtrar por tipo"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div><div id="movementList"><div class="empty">Todavía no hay movimientos.<br>Registra tu primer ingreso o gasto.</div></div></div>
 </section>
-\n
-<section class="debt-panel">
+
+<div class="section-head" id="deudas"><h2>Deudas y cuentas pendientes</h2></div><section class="debt-panel">
  <div class="close-head"><div><h2 style="margin:0;font-size:19px">Deudas y cuentas pendientes</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Controla lo que te deben y lo que tienes que pagar.</p></div><span class="manual-tag">CONTROL DE DEUDAS</span></div>
  <div class="debt-cards">
   <div class="debt-total"><small>Me deben</small><strong id="receivableTotal" style="color:var(--green)">S/ 0.00</strong></div>
@@ -124,21 +126,23 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
  <p style="color:var(--muted);font-size:11px;margin:12px 0 0">Los abonos reducen el saldo pendiente. Tú decides si cada cobro o pago también se registra como ingreso o gasto para evitar duplicarlo en tus movimientos.</p>
 </section>
 
-<div class="section-head"><h2>Movimientos</h2><span style="color:var(--muted);font-size:12px" id="count">0 registros</span></div>
-<section class="grid">
-<div class="form-card"><h3>Agregar movimiento</h3>
-<div class="type-switch"><button type="button" class="active expense" data-type="expense">− Gasto</button><button type="button" data-type="income">＋ Ingreso</button></div>
-<form id="movementForm">
-<label class="field" for="description">¿En qué fue?</label><input id="description" placeholder="Ej. Compra de alimentos" maxlength="70" required>
-<div class="form-row"><div><label class="field" for="amount">Monto (S/)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></div><div><label class="field" for="date">Fecha</label><input id="date" type="date" required></div></div>
-<label class="field" for="category">Categoría</label><select id="category"></select>
-<label class="field" for="note">Nota (opcional)</label><input id="note" maxlength="120" placeholder="Detalle adicional">
-<button class="btn full" type="submit">Guardar movimiento</button>
-</form></div>
-<div class="list-card"><h3>Últimos movimientos</h3><div class="filters"><select id="monthFilter" aria-label="Filtrar por mes"></select><select id="kindFilter" aria-label="Filtrar por tipo"><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></div><div id="movementList"><div class="empty">Todavía no hay movimientos.<br>Registra tu primer ingreso o gasto.</div></div></div>
+<div class="section-head" id="caja"><h2>Control de caja</h2></div><section class="close-panel">
+ <div class="close-head"><div><h2>Cierre de caja</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Revisa un periodo y registra el cierre cuando tú decidas.</p></div><span class="manual-tag">● SOLO MANUAL</span></div>
+ <div class="close-fields">
+  <div><label class="field" for="closeFrom">Desde</label><input type="date" id="closeFrom"></div>
+  <div><label class="field" for="closeTo">Hasta</label><input type="date" id="closeTo"></div>
+ </div>
+ <div class="close-summary">
+  <div class="close-stat"><small>Ingresos del periodo</small><strong id="closeIncome" style="color:var(--green)">S/ 0.00</strong></div>
+  <div class="close-stat"><small>Gastos del periodo</small><strong id="closeExpense" style="color:var(--red)">S/ 0.00</strong></div>
+  <div class="close-stat"><small>Resultado</small><strong id="closeBalance" style="color:var(--gold2)">S/ 0.00</strong></div>
+ </div>
+ <button class="btn" id="closeNow" type="button">Registrar cierre manual</button>
+ <div style="margin-top:22px"><h3 style="margin:0 0 8px;font-size:15px">Historial de cierres</h3><div id="closureHistory"><div class="empty">Aún no has registrado cierres.</div></div></div>
+ <p style="color:var(--muted);font-size:11px;margin:12px 0 0">El cierre guarda una fotografía del resumen. No elimina ni modifica tus movimientos y nunca se ejecuta automáticamente.</p>
 </section>
 
-<section class="backup-panel">
+<div class="section-head" id="respaldo"><h2>Seguridad de tus datos</h2></div><section class="backup-panel">
  <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Copia automática local y en tu nube privada.</p></div><span class="manual-tag">LOCAL + FIREBASE</span></div>
  <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Preparando respaldo automático…</span></div>
  <div class="backup-status"><span class="backup-dot"></span><span id="cloudStatus" style="color:var(--gold2)">Conectando con tu nube privada…</span></div>
@@ -151,7 +155,7 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
  <input id="backupFile" type="file" accept="application/json,.json" hidden>
  <p class="backup-help">Tus registros se respaldan en Firebase con una identidad anónima privada; no necesitas contraseña para abrir la aplicación. Conservamos también las copias locales y la opción de exportar un archivo. Activa el proveedor Anónimo y publica las reglas de Firestore indicadas en firestore.rules.</p>
 </section>
-\n<div class="bottom-note">Tus datos se guardan en este dispositivo y se respaldan en tu espacio privado de Firebase cuando hay conexión.</div>
+<div class="bottom-note">Tus datos se guardan en este dispositivo y se respaldan en tu espacio privado de Firebase cuando hay conexión.</div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
