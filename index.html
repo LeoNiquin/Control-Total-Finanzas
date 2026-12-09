@@ -303,7 +303,7 @@ function registerDebtPayment(id){
 
 
 /* Respaldo privado Firebase: acceso sin contraseña mediante autenticación anónima */
-const firebaseConfig={apiKey:"AIzaSyD-fuiXr5_TwB_QLjAMMbJF_s04CFHQ4U",authDomain:"control-total-finanzas.firebaseapp.com",projectId:"control-total-finanzas",storageBucket:"control-total-finanzas.firebasestorage.app",messagingSenderId:"793643272218",appId:"1:793643272218:web:0fb11b54529e138fcce9a3"};
+const firebaseConfig={apiKey:"AIzaSyD-fuiXrLqgAWhZcRIsuOBA6i_w4AESKhw",authDomain:"control-total-finanzas.firebaseapp.com",projectId:"control-total-finanzas",storageBucket:"control-total-finanzas.firebasestorage.app",messagingSenderId:"793643272218",appId:"1:793643272218:web:0fb11b54529e138fcce9a3"};
 let cloudDb=null,cloudUser=null,cloudReady=false,cloudTimer=null,cloudBusy=false;
 function cloudStatus(msg){const el=$("cloudStatus");if(el)el.textContent=msg}
 function localHasData(){return movements.length>0||closures.length>0||debts.length>0}
