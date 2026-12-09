@@ -78,6 +78,38 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 
 /* Navegación y jerarquía visual */
 .main-nav{position:sticky;top:77px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:10px max(18px,calc((100vw - 1120px)/2));background:#0d0f13ed;border-bottom:1px solid #ffffff12;backdrop-filter:blur(14px);scrollbar-width:none}.main-nav::-webkit-scrollbar{display:none}.main-nav a{flex:0 0 auto;text-decoration:none;color:#c5c8ce;background:#191d24;border:1px solid #30343d;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:700;white-space:nowrap}.main-nav a:focus,.main-nav a:hover{color:var(--gold2);border-color:#b58c40;background:#292318}main>section,main>.section-head{scroll-margin-top:145px}main>.section-head{margin-top:34px;padding-bottom:10px;border-bottom:1px solid #ffffff14}main>.section-head h2{font-size:20px;letter-spacing:.1px}.close-panel,.debt-panel,.backup-panel{margin-top:14px}@media(max-width:760px){.main-nav{top:73px;padding-top:9px;padding-bottom:9px}.main-nav a{padding:8px 12px}}
+
+/* Profundidad 3D: acabado visual sin alterar los registros ni los cálculos */
+body{background:radial-gradient(ellipse at 50% -18%,#6b4b1b55 0,transparent 42%),radial-gradient(ellipse at 100% 42%,#24334b35 0,transparent 35%),linear-gradient(160deg,#08090d,#10131a 55%,#090b10);background-attachment:fixed}
+header{background:linear-gradient(180deg,#15171ceF,#0b0c0feF);border-bottom-color:#e8bd5b2b}
+.logo{position:relative;transform:perspective(500px) rotateX(9deg) rotateY(-10deg);box-shadow:7px 9px 0 #6f501d55,0 14px 28px #d9a83b40,inset 0 2px 3px #fff9}
+.logo:after{content:"";position:absolute;inset:3px;border-radius:10px;border:1px solid #fff5;pointer-events:none}
+main{perspective:1200px}
+.welcome h1{text-shadow:0 3px 0 #000,0 9px 24px #e7b94f22}
+.period{background:linear-gradient(145deg,#332817,#17140e);box-shadow:inset 0 1px #fff2,0 7px 18px #0005}
+.card,.form-card,.list-card,.close-panel,.debt-panel,.backup-panel{position:relative;transform-style:preserve-3d;box-shadow:0 17px 0 #050609,0 22px 38px #0008,inset 0 1px #ffffff12}
+.card{background:linear-gradient(145deg,#242832 0%,#171a21 55%,#111319 100%)}
+.card:before,.form-card:before,.list-card:before,.close-panel:before,.debt-panel:before,.backup-panel:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,#ffffff0b,transparent 35%,transparent 72%,#e7b94f09)}
+.card.total{background:linear-gradient(145deg,#76551f,#382b16 58%,#19150e);box-shadow:0 8px 0 #493515,0 23px 42px #0009,inset 0 1px #fff4}
+.amount{text-shadow:0 3px 14px #0008}
+.btn{position:relative;overflow:hidden;background:linear-gradient(145deg,#ffe9a5 0%,#e7b94f 45%,#a97720 100%);box-shadow:0 5px 0 #76551d,0 10px 22px #0007,inset 0 1px #fff9}
+.btn.secondary{background:linear-gradient(145deg,#343a47,#1b1f28);box-shadow:0 4px 0 #0a0c10,0 9px 18px #0006,inset 0 1px #ffffff17}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #76551d,0 5px 12px #0007}
+input,select{background:linear-gradient(145deg,#171b23,#0b0d12);box-shadow:inset 0 2px 7px #0008,inset 0 1px #ffffff08}
+.main-nav a{box-shadow:0 4px 0 #08090c,0 7px 12px #0005,inset 0 1px #ffffff0c}
+.main-nav a:hover{transform:translateY(-2px);box-shadow:0 6px 0 #08090c,0 10px 18px #0007}
+.close-stat,.debt-total{background:linear-gradient(145deg,#1a1f28,#0b0e13);box-shadow:inset 0 2px 7px #0008,inset 0 1px #ffffff0b,0 5px 12px #0004}
+.item,.debt-row,.closure-row{transition:background .2s,padding .2s}
+.item:hover,.debt-row:hover{background:#ffffff06}
+.backup-dot{box-shadow:0 0 0 4px #54d69a16,0 0 15px #54d69a99}
+@media(hover:hover) and (min-width:761px){
+ .card,.form-card,.list-card,.close-panel,.debt-panel,.backup-panel{transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+ .card:hover,.form-card:hover,.list-card:hover,.close-panel:hover,.debt-panel:hover,.backup-panel:hover{transform:translateY(-4px) rotateX(1deg);box-shadow:0 21px 0 #050609,0 30px 48px #0009,inset 0 1px #ffffff16;border-color:#d3a94c88}
+ .card.total:hover{box-shadow:0 10px 0 #493515,0 30px 48px #0009,inset 0 1px #fff5}
+}
+@media(max-width:760px){.card,.form-card,.list-card,.close-panel,.debt-panel,.backup-panel{box-shadow:0 8px 0 #050609,0 15px 25px #0007,inset 0 1px #ffffff10}.card.total{box-shadow:0 7px 0 #493515,0 17px 28px #0008,inset 0 1px #fff4}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
