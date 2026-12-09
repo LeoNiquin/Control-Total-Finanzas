@@ -124,6 +124,11 @@ main{padding-top:22px}
 @media(max-width:760px){.main-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px;padding:0 12px}.main-nav a{padding:11px 5px;font-size:11px;border-radius:14px}.nav-icon{width:35px;height:35px;font-size:20px}main{padding:18px 13px 45px}}
 @media(max-width:390px){.main-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.main-nav a:last-child{grid-column:span 2;flex-direction:row}.main-nav a:last-child .nav-icon{width:32px;height:32px}}
 
+/* Movimientos: pantalla exclusiva de consulta, sin formularios de registro */
+#page-movimientos .form-card{display:none!important}
+#page-movimientos .grid{grid-template-columns:1fr}
+#page-movimientos .list-card{width:100%;min-width:0}
+#page-movimientos .list-card h3{font-size:17px}
 </style></head>
 <body>
 <header><div class="brand"><div class="logo">CT</div><div><strong>Control Total</strong><small>Finanzas personales</small></div></div><button class="btn secondary" id="exportBtn">Exportar CSV</button></header>
