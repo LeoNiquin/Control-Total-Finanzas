@@ -298,7 +298,8 @@ $('movementList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' 
 function showMovementDetail(id){
  const m=movements.find(x=>String(x.id)===String(id));if(!m)return;
  const host=$('movementDetail');host.hidden=false;
- host.innerHTML='<h3>Detalle del movimiento</h3><p>Descripción: <strong>'+escapeHtml(m.description)+'</strong></p><p>Tipo: <strong>'+(m.type==='income'?'Ingreso':'Gasto')+'</strong></p><p>Monto: <strong>'+money(m.amount)+'</strong></p><p>Categoría: <strong>'+escapeHtml(m.category)+'</strong></p><p>Fecha: <strong>'+new Date(m.date+'T12:00:00').toLocaleDateString('es-PE')+'</strong></p>'+(m.note?'<p>Nota: <strong>'+escapeHtml(m.note)+'</strong></p>':'')+'<button class="btn secondary" type="button" id="closeMovementDetail">Cerrar detalle</button>';
+ host.innerHTML='<h3>Detalle del movimiento</h3><p>Descripción: <strong>'+escapeHtml(m.description)+'</strong></p><p>Tipo: <strong>'+(m.type==='income'?'Ingreso':'Gasto')+'</strong></p><p>Monto: <strong>'+money(m.amount)+'</strong></p><p>Categoría: <strong>'+escapeHtml(m.category)+'</strong></p><p>Fecha: <strong>'+new Date(m.date+'T12:00:00').toLocaleDateString('es-PE')+'</strong></p>'+(m.note?'<p>Nota: <strong>'+escapeHtml(m.note)+'</strong></p>':'')+'<button class="btn secondary" type="button" id="deleteMovementDetail">Eliminar movimiento</button> <button class="btn secondary" type="button" id="closeMovementDetail">Cerrar detalle</button>';
+ $('deleteMovementDetail').addEventListener('click',()=>{if(confirm('¿Eliminar este movimiento?')){movements=movements.filter(x=>String(x.id)!==String(id));save()}});
  $('closeMovementDetail').addEventListener('click',()=>{host.hidden=true;host.innerHTML=''});
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
