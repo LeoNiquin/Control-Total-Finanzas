@@ -139,8 +139,9 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
 </section>
 
 <section class="backup-panel">
- <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Tus datos se guardan automáticamente dentro de este iPhone.</p></div><span class="manual-tag">SOLO LOCAL</span></div>
+ <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Copia automática local y en tu nube privada.</p></div><span class="manual-tag">LOCAL + FIREBASE</span></div>
  <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Preparando respaldo automático…</span></div>
+ <div class="backup-status"><span class="backup-dot"></span><span id="cloudStatus" style="color:var(--gold2)">Conectando con tu nube privada…</span></div>
  <div class="backup-actions">
   <button class="btn secondary" type="button" id="backupNow">Crear copia ahora</button>
   <button class="btn secondary" type="button" id="restoreBackup">Restaurar última copia</button>
@@ -148,10 +149,13 @@ input:focus,select:focus{box-shadow:0 0 0 3px #e7b94f1c}
   <button class="btn secondary" type="button" id="importBackupBtn">Importar respaldo</button>
  </div>
  <input id="backupFile" type="file" accept="application/json,.json" hidden>
- <p class="backup-help">El respaldo automático conserva las últimas 20 versiones dentro del almacenamiento de esta aplicación. Para pasar tus datos a otro iPhone, descarga el archivo de respaldo y luego impórtalo allí. No se envía información a internet.</p>
+ <p class="backup-help">Tus registros se respaldan en Firebase con una identidad anónima privada; no necesitas contraseña para abrir la aplicación. Conservamos también las copias locales y la opción de exportar un archivo. Activa el proveedor Anónimo y publica las reglas de Firestore indicadas en firestore.rules.</p>
 </section>
-\n<div class="bottom-note">Tus datos se guardan localmente en este iPhone. Conserva también un archivo de respaldo fuera del dispositivo.</div>
+\n<div class="bottom-note">Tus datos se guardan en este dispositivo y se respaldan en tu espacio privado de Firebase cuando hay conexión.</div>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 const KEY='control-total-movements-v1',CLOSE_KEY='control-total-closures-v1';let movements=JSON.parse(localStorage.getItem(KEY)||'[]');let closures=JSON.parse(localStorage.getItem(CLOSE_KEY)||'[]');let type='expense';
 const $=id=>document.getElementById(id), money=n=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -210,6 +214,15 @@ function registerDebtPayment(id){
 }
 
 
+/* Respaldo privado Firebase: acceso sin contraseña mediante autenticación anónima */
+const firebaseConfig={apiKey:"AIzaSyD-fuiX5r_TwB_QLjAMMbJF_s04CFHQ4U",authDomain:"control-total-finanzas.firebaseapp.com",projectId:"control-total-finanzas",storageBucket:"control-total-finanzas.firebasestorage.app",messagingSenderId:"793643272218",appId:"1:793643272218:web:0fb11b54529e138fcce9a3"};
+let cloudDb=null,cloudUser=null,cloudReady=false,cloudTimer=null,cloudBusy=false;
+function cloudStatus(msg){const el=$("cloudStatus");if(el)el.textContent=msg}
+function localHasData(){return movements.length>0||closures.length>0||debts.length>0}
+function cloudPayload(){return {format:"control-total-backup",version:1,movements,closures,debts,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}}
+function scheduleCloudSync(){if(!cloudReady||!cloudUser)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloud,1100)}
+async function syncCloud(){if(!cloudReady||!cloudUser||cloudBusy)return;cloudBusy=true;cloudStatus("Sincronizando tus datos…");try{await cloudDb.collection("users").doc(cloudUser.uid).collection("finance").doc("main").set(cloudPayload(),{merge:true});cloudStatus("Nube actualizada · "+new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}))}catch(err){console.error("Firebase sync:",err);cloudStatus("Sin conexión o reglas pendientes. Tus datos siguen guardados en el iPhone.")}finally{cloudBusy=false}}
+async function initializeCloud(){if(!window.firebase){cloudStatus("Firebase no pudo cargar. La aplicación sigue funcionando localmente.");return}try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);const credential=await firebase.auth().signInAnonymously();cloudUser=credential.user;cloudDb=firebase.firestore();const ref=cloudDb.collection("users").doc(cloudUser.uid).collection("finance").doc("main");const snap=await ref.get();if(snap.exists){const data=snap.data();if(!localHasData()&&Array.isArray(data.movements)&&Array.isArray(data.closures)&&Array.isArray(data.debts)){movements=data.movements;closures=data.closures;debts=data.debts;localStorage.setItem(KEY,JSON.stringify(movements));localStorage.setItem(CLOSE_KEY,JSON.stringify(closures));localStorage.setItem(DEBT_KEY,JSON.stringify(debts));fillMonths();render();renderClosures();renderDebts();updateClosePreview()}else if(localHasData()){await ref.set(cloudPayload())}}else{await ref.set(cloudPayload())}cloudReady=true;cloudStatus("Conectado · respaldo privado activo");window.addEventListener("online",scheduleCloudSync)}catch(err){console.error("Firebase initialization:",err);const code=err&&err.code?err.code:"";cloudStatus(code==="auth/operation-not-allowed"?"Activa el acceso Anónimo en Firebase Authentication.":code==="permission-denied"?"Publica las reglas de seguridad de Firestore.":"No se pudo conectar. Revisa Firebase y tu conexión.")}}
 /* Respaldo automático local: IndexedDB + alternativa localStorage */
 const BACKUP_DB='control-total-backups-db',BACKUP_STORE='snapshots',BACKUP_FALLBACK='control-total-backups-fallback-v1';
 function openBackupDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(new Error('IndexedDB no disponible'));return}const req=indexedDB.open(BACKUP_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(BACKUP_STORE))db.createObjectStore(BACKUP_STORE,{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -220,7 +233,7 @@ async function writeAutomaticBackup(){
  catch(err){try{let all=JSON.parse(localStorage.getItem(BACKUP_FALLBACK)||'[]');all.push(snap);all=all.slice(-20);localStorage.setItem(BACKUP_FALLBACK,JSON.stringify(all));$('backupStatus').textContent='Respaldo automático local actualizado';}catch(e){$('backupStatus').textContent='No se pudo crear el respaldo local. Descarga una copia.';}}
 }
 let backupTimer;
-function scheduleAutomaticBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(writeAutomaticBackup,250)}
+function scheduleAutomaticBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(writeAutomaticBackup,250);scheduleCloudSync()}
 async function getLatestBackup(){
  try{const db=await openBackupDB();const snap=await new Promise((resolve,reject)=>{const tx=db.transaction(BACKUP_STORE,'readonly'),req=tx.objectStore(BACKUP_STORE).getAll();req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>b.id-a.id)[0]||null);req.onerror=()=>reject(req.error)});db.close();if(snap)return snap}catch(e){}
  const all=JSON.parse(localStorage.getItem(BACKUP_FALLBACK)||'[]');return all.length?all[all.length-1]:null;
@@ -232,6 +245,6 @@ $('restoreBackup').addEventListener('click',async()=>{const snap=await getLatest
 $('downloadBackup').addEventListener('click',()=>{const data=currentBackup(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='control-total-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
 $('backupFile').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!validateBackup(data))throw new Error('Formato inválido');if(!confirm('¿Importar este respaldo? Se reemplazarán los datos actuales de la aplicación.'))return;applyBackup(data);alert('Respaldo importado correctamente.')}catch(err){alert('No se pudo importar. Verifica que sea un respaldo válido de Control Total.')}finally{e.target.value=''}});
-\nfillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();
+\nfillCategories();fillMonths();render();updateClosePreview();renderClosures();renderDebts();scheduleAutomaticBackup();initializeCloud();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
