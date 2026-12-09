@@ -268,7 +268,7 @@ function localDateValue(){const d=new Date();return d.getFullYear()+'-'+String(d
 function setTodayDate(inputId,labelId){const value=localDateValue();$(inputId).value=value;$(labelId).textContent=new Date(value+'T12:00:00').toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function resetOptionalDate(inputId,wrapId,labelId){setTodayDate(inputId,labelId);$(wrapId).hidden=true;const btn=document.querySelector('[data-date-toggle="'+inputId+'"]');if(btn)btn.textContent='Cambiar fecha'}
 document.querySelectorAll('[data-date-toggle]').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.dateToggle,wrap=$(id+'Wrap');wrap.hidden=!wrap.hidden;btn.textContent=wrap.hidden?'Cambiar fecha':'Usar fecha de hoy';if(wrap.hidden)$(id).value=localDateValue();else $(id).focus()}));
-$('expenseDate').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+resetOptionalDate('expenseDate','expenseDateWrap','expenseTodayLabel');
 $('expenseCategory').innerHTML=categories.expense.map(c=>'<option>'+c+'</option>').join('');
 $('expenseForm').addEventListener('submit',e=>{
  e.preventDefault();const amount=Number($('expenseAmount').value),description=$('expenseDescription').value.trim();
