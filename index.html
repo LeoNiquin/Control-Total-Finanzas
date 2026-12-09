@@ -425,7 +425,7 @@ if(isInstalledPwa()){installButton.hidden=true}else{
  installButton.addEventListener('click',async()=>{
   if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice&&choice.outcome==='accepted')installButton.hidden=true;deferredInstallPrompt=null;return}
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  alert(ios?'Para instalar Control Total en iPhone:\\n1. Abre esta página en Safari.\\n2. Pulsa el botón Compartir.\\n3. Elige “Añadir a pantalla de inicio”.\\n4. Pulsa “Añadir”.':'Para instalar Control Total:\\nAbre esta página en Chrome y usa el menú ⋮ → “Instalar aplicación” o “Añadir a pantalla de inicio”.');
+  alert(ios?'Para instalar Control Total en iPhone:\n1. Abre esta página en Safari.\n2. Pulsa el botón Compartir.\n3. Elige “Añadir a pantalla de inicio”.\n4. Pulsa “Añadir”.':'Para instalar Control Total:\nAbre esta página en Chrome y usa el menú ⋮ → “Instalar aplicación” o “Añadir a pantalla de inicio”.');
  });
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installButton.hidden=false});
