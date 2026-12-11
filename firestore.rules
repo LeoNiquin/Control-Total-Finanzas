@@ -4,5 +4,11 @@ service cloud.firestore {
     match /users/{userId}/finance/{documentId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+    // Código aleatorio de 128 bits: funciona como llave privada de vinculación.
+    // Solo usuarios autenticados anónimamente pueden acceder a un ID con este formato.
+    match /sharedFinance/{shareId} {
+      allow read, write: if request.auth != null
+        && shareId.matches('^[A-F0-9]{32}$');
+    }
   }
 }
