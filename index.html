@@ -263,13 +263,12 @@ main{padding-top:22px}
 
 <section class="app-page" id="page-respaldo" data-title="Respaldo">
 <div class="section-head" id="respaldo"><h2>Seguridad de tus datos</h2></div><section class="backup-panel">
- <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Copia automática local y en tu nube privada.</p></div><span class="manual-tag">LOCAL + FIREBASE</span></div>
- <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Preparando respaldo automático…</span></div>
+ <div class="close-head"><div><h2 style="margin:0;font-size:19px">Respaldo y recuperación</h2><p style="margin:5px 0 0;color:var(--muted);font-size:13px">Respaldo automático: se guarda al registrar cambios, sin tocar botones.</p></div><span class="manual-tag">LOCAL + FIREBASE</span></div>
+ <div class="backup-status"><span class="backup-dot"></span><span id="backupStatus">Respaldo automático activado; se guardará cada vez que hagas cambios.</span></div>
  <p class="backup-help" id="backupLastTime" style="margin:-8px 0 14px 17px">Última copia local: consultando…</p>
  <div class="backup-status"><span class="backup-dot"></span><span id="cloudStatus" style="color:var(--gold2)">Conectando con tu nube privada…</span></div>
  <p class="backup-help" id="cloudLastTime" style="margin:-8px 0 14px 17px">Última sincronización con Firebase: consultando…</p>
  <div class="backup-actions">
-  <button class="btn secondary" type="button" id="backupNow">Crear copia ahora</button>
   <button class="btn secondary" type="button" id="restoreBackup">Restaurar última copia</button>
   <button class="btn" type="button" id="downloadBackup">Descargar respaldo</button>
   <button class="btn secondary" type="button" id="importBackupBtn">Importar respaldo</button>
@@ -412,14 +411,14 @@ async function writeAutomaticBackup(){
 }
 renderBackupTimes();
 let backupTimer;
-function scheduleAutomaticBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(writeAutomaticBackup,250);scheduleCloudSync()}
+function scheduleAutomaticBackup(){clearTimeout(backupTimer);backupTimer=setTimeout(()=>{writeAutomaticBackup()},50);scheduleCloudSync()}
+setInterval(()=>{if(document.visibilityState==='visible')writeAutomaticBackup()},60000);
 async function getLatestBackup(){
  try{const db=await openBackupDB();const snap=await new Promise((resolve,reject)=>{const tx=db.transaction(BACKUP_STORE,'readonly'),req=tx.objectStore(BACKUP_STORE).getAll();req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>b.id-a.id)[0]||null);req.onerror=()=>reject(req.error)});db.close();if(snap)return snap}catch(e){}
  const all=JSON.parse(localStorage.getItem(BACKUP_FALLBACK)||'[]');return all.length?all[all.length-1]:null;
 }
 function validateBackup(data){return !!data&&data.format==='control-total-backup'&&data.version===1&&Array.isArray(data.movements)&&Array.isArray(data.closures)&&Array.isArray(data.debts)}
 function applyBackup(data){movements=data.movements;closures=data.closures;debts=data.debts;localStorage.setItem(KEY,JSON.stringify(movements));localStorage.setItem(CLOSE_KEY,JSON.stringify(closures));localStorage.setItem(DEBT_KEY,JSON.stringify(debts));fillMonths();render();renderExpenses();renderClosures();renderDebts();updateClosePreview();scheduleAutomaticBackup()}
-$('backupNow').addEventListener('click',async()=>{await writeAutomaticBackup();alert('Copia de seguridad local creada.')});
 $('restoreBackup').addEventListener('click',async()=>{const snap=await getLatestBackup();if(!snap){alert('Todavía no existe una copia automática.');return}if(!confirm('¿Restaurar la última copia automática? Los datos actuales serán reemplazados por los de esa copia.'))return;applyBackup(snap);alert('Respaldo restaurado correctamente.')});
 $('downloadBackup').addEventListener('click',()=>{const data=currentBackup(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='control-total-respaldo-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('importBackupBtn').addEventListener('click',()=>$('backupFile').click());
